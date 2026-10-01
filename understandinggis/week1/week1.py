@@ -21,5 +21,7 @@ print("done!")
 # turn off visible number axis on map
 my_ax.axis('off')
 
+graticule = read_file("P:/UGIS/data/natural-earth/ne_110m_graticules_15.shp")
+bbox = read_file("P:/UGIS/data/natural-earth/ne_110m_wgs84_bounding_box.shp")
 
 
