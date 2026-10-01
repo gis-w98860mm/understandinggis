@@ -1,0 +1,22 @@
+from geopandas import read_file
+#accessing libraries
+
+world = read_file("P:/ugis/data/natural-earth/ne_50m_admin_0_countries.shp")
+# function assigned to 'world'
+print(world.head())
+# head is first 5 lines
+
+from matplotlib.pyplot import subplots, savefig
+
+# create map axis object
+my_fig, my_ax = subplots(1,1, figsize=(16,10))
+
+#plot countries onto ax
+world.plot(ax = my_ax)
+
+#save result
+savefig('./out/1.png')
+print("done!")
+
+
+
