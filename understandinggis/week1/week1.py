@@ -18,5 +18,8 @@ world.plot(ax = my_ax)
 savefig('./out/1.png')
 print("done!")
 
+# turn off visible number axis on map
+my_ax.axis('off')
+
 
 
