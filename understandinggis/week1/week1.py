@@ -24,4 +24,25 @@ my_ax.axis('off')
 graticule = read_file("P:/UGIS/data/natural-earth/ne_110m_graticules_15.shp")
 bbox = read_file("P:/UGIS/data/natural-earth/ne_110m_wgs84_bounding_box.shp")
 
+# add bouding boxand graticule layers
+bbox.plot(
+    ax = my_ax,
+    color = 'lightgray',
+    linewidth = 0,
+    )
+
+# plot the countries
+world.plot(
+    ax = my_ax,
+    color = 'black',
+    linewidth = 0,
+    )
+
+#plot the graticule
+graticule.plot(
+    ax = my_ax,
+    color = 'white',
+    linewidth = 0.5,
+    )
+
 
