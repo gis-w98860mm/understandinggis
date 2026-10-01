@@ -24,6 +24,14 @@ my_ax.axis('off')
 graticule = read_file("P:/UGIS/data/natural-earth/ne_110m_graticules_15.shp")
 bbox = read_file("P:/UGIS/data/natural-earth/ne_110m_wgs84_bounding_box.shp")
 
+
+ea_proj = ("+proj=eqearth +lon_0=0 +datum=WGS84 +units=m +no_defs")
+
+#reproject all 3 layers into equal earth
+world = world.to_crs(ea_proj)
+graticule = graticule.to_crs(ea_proj)
+bbox = bbox.to_crs(ea_proj)
+
 # add bouding boxand graticule layers
 bbox.plot(
     ax = my_ax,
@@ -56,3 +64,5 @@ world.plot(             # plot world dataset
     linewidth = 0.5, #specify the line width for country outlines
     edgecolor = 'gray', #specify the line colour for country outlines
     )        
+
+
