@@ -27,7 +27,7 @@ bbox = read_file("P:/UGIS/data/natural-earth/ne_110m_wgs84_bounding_box.shp")
 # add bouding boxand graticule layers
 bbox.plot(
     ax = my_ax,
-    color = 'yellow',
+    color = 'gray',
     linewidth = 0,
     )
 
@@ -45,4 +45,14 @@ graticule.plot(
     linewidth = 0.5,
     )
 
+print(world.columns)
 
+#plot the countries
+world.plot(             # plot world dataset
+    ax = my_ax,         #specify axis object to draw it to
+    column = 'POP_EST', #specify column used to style dataset
+    cmap = 'OrRd',      #specify colour map used to style dataset based on column
+    scheme = 'quantiles', #specify how the colour map will be mapped to the values in column
+    linewidth = 0.5, #specify the line width for country outlines
+    edgecolor = 'gray', #specify the line colour for country outlines
+    )        
