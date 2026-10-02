@@ -2,6 +2,9 @@ from geopandas import read_file
 #accessing libraries
 
 world = read_file("P:/ugis/data/natural-earth/ne_50m_admin_0_countries.shp")
+graticule = read_file("P:/UGIS/data/natural-earth/ne_110m_graticules_15.shp")
+bbox = read_file("P:/UGIS/data/natural-earth/ne_110m_wgs84_bounding_box.shp")
+
 # function assigned to 'world'
 print(world.head())
 # head is first 5 lines
@@ -58,11 +61,11 @@ graticule.plot(
     )
 
 
-world['pop_density'] = world['POP_EST'].astype(float) / [world.geometry.area / 1000000]
+world['pop_density'] = world['POP_EST'].astype(float) / (world.geometry.area / 1000000)
 
 
-('world.columns:')
-print(world.columns)
+#('world.columns:')
+#print(world.columns)
 
 #plot the countries
 world.plot(             # plot world dataset
