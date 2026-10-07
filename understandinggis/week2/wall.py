@@ -1,4 +1,6 @@
 from geopandas import read_file, GeoSeries
+from matplotlib.pyplot import subplots, savefig, title
+
 
 #loading the shapefile of countries - giving a table of 12 columns and 246 rows(1 per country)
 world = read_file("P:/UGIS/data/natural-earth/ne_10m_admin_0_countries.shp")
@@ -29,3 +31,17 @@ mex_geom = mex_col.iloc[0]
 print(type(mex_geom))
 
 border = usa_geom.intersection(mex_geom)
+
+#creates map axis object
+my_fig, my_ax = subplots(1,1, figsize=(16,10))
+
+#removes axis
+my_ax.axis('off')
+
+#plots the border
+GeoSeries(border).plot(
+    ax = my_ax
+    )
+
+#save image
+savefig("P:/UGIS/understandinggis/week2/out/first-border.png")
