@@ -27,3 +27,5 @@ print(type(mex_col))
 
 mex_geom = mex_col.iloc[0]
 print(type(mex_geom))
+
+border = usa_geom.intersection(mex_geom)
