@@ -1,6 +1,6 @@
 from geopandas import read_file, GeoSeries
 from matplotlib.pyplot import subplots, savefig, title
-
+from pyproj import Geod
 
 #loading the shapefile of countries - giving a table of 12 columns and 246 rows(1 per country)
 world = read_file("P:/UGIS/data/natural-earth/ne_10m_admin_0_countries.shp")
@@ -45,3 +45,13 @@ GeoSeries(border).plot(
 
 #save image
 savefig("P:/UGIS/understandinggis/week2/out/first-border.png")
+
+#sets which ellipsoid you would prefer
+g = Geod(ellps='WGS84')
+
+#calc the fwd and back azimuths + distance between two point locations:
+    distance = g.inv(-97.13927161399994, 25.96580638200004, -97.20494055199987, 25.960638733000067)[2]
+# 
+    cumulative_distance =+ distance
+
+print(distance)
