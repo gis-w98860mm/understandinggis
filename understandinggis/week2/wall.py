@@ -1,6 +1,9 @@
 from geopandas import read_file, GeoSeries
 from matplotlib.pyplot import subplots, savefig, title
 from pyproj import Geod
+from matplotlib_scalebar.scalebar import ScaleBar
+from matplotlib.lines import Line2D
+from matplotlib.patches import Patch
 
 #loading the shapefile of countries - giving a table of 12 columns and 246 rows(1 per country)
 world = read_file("P:/UGIS/data/natural-earth/ne_10m_admin_0_countries.shp")
@@ -123,7 +126,7 @@ savefig('out/2.png', bbox_inches='tight')
 print("done!")
 
 #adds N arrow
-x, y, arrow_length = 0.98, 0.99, 0.1
+x, y, arrow_length = 0.05, 0.2, 0.1
 my_ax.annotate('N', xy=(x, y), xytext=(x, y-arrow_length),
 	arrowprops=dict(facecolor='black', width=5, headwidth=15),
 	ha='center', va='center', fontsize=20, xycoords=my_ax.transAxes)
@@ -131,3 +134,9 @@ my_ax.annotate('N', xy=(x, y), xytext=(x, y-arrow_length),
 #adds scalebar
 my_ax.add_artist(ScaleBar(dx=1, units="m", location="lower left", length_fraction=0.25))
 
+#adding legend after importing from matplotlib.lines and matplotlib.patches
+my_ax.legend(handles=[
+    Patch(facecolor = '#ccebc5', edgecolor = '#4daf4a', label = 'USA'),
+    Patch(facecolor = '#fed9a6', edgecolor = '#ff7f00', label = 'Mexico'),
+    Line2D([0], [0], color = '#984ea3', lw = 0.6, label = 'Border')
+    ], loc='upper right')
