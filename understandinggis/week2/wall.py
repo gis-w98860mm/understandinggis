@@ -49,9 +49,23 @@ savefig("P:/UGIS/understandinggis/week2/out/first-border.png")
 #sets which ellipsoid you would prefer
 g = Geod(ellps='WGS84')
 
-#calc the fwd and back azimuths + distance between two point locations:
-    distance = g.inv(-97.13927161399994, 25.96580638200004, -97.20494055199987, 25.960638733000067)[2]
-# 
-    cumulative_distance =+ distance
+#calc the distance between two point locations:
+#
+#    distance = g.inv(-97.13927161399994, 25.96580638200004, -97.20494055199987, 25.960638733000067)[2]
 
-print(distance)
+# 
+#    cumulative_distance =+ distance
+
+print(border)
+
+#initialising a variable to hold cumulative length
+cumulative_length = 0
+
+#loop through each segment (lines of coords)
+for segment in border.geoms:
+    distance = g.inv(segment.coords[0][0],segment.coords[0][1],segment.coords[1][0],segment.coords[1][1])
+    
+    #add distance to cumulative total created earlier
+    cumulative_length += distance
+    
+    print(distance)
