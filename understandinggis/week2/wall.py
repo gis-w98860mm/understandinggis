@@ -63,9 +63,9 @@ cumulative_length = 0
 
 #loop through each segment (lines of coords)
 for segment in border.geoms:
-    distance = g.inv(segment.coords[0][0],segment.coords[0][1],segment.coords[1][0],segment.coords[1][1])
+    distance = g.inv(segment.coords[0][0],segment.coords[0][1],segment.coords[1][0],segment.coords[1][1])[2]
     
     #add distance to cumulative total created earlier
     cumulative_length += distance
     
-    print(distance)
+    print(cumulative_length)
