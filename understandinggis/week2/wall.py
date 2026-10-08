@@ -5,6 +5,9 @@ from pyproj import Geod
 #loading the shapefile of countries - giving a table of 12 columns and 246 rows(1 per country)
 world = read_file("P:/UGIS/data/natural-earth/ne_10m_admin_0_countries.shp")
 
+#open the graticule dataset
+graticule = read_file("P:/UGIS/data/natural-earth/ne_110m_graticules_5.shp")
+
 print(world.columns)
 
 #extract the country rows as a GeodataFrame (GDF) object with 1 row
@@ -39,9 +42,11 @@ my_fig, my_ax = subplots(1,1, figsize=(16,10))
 my_ax.axis('off')
 
 #plots the border
-GeoSeries(border).plot(
-    ax = my_ax
-    )
+#GeoSeries(border).plot(
+#    ax = my_ax
+#    )
+
+
 
 #save image
 savefig("P:/UGIS/understandinggis/week2/out/first-border.png")
@@ -68,4 +73,51 @@ for segment in border.geoms:
     #add distance to cumulative total created earlier
     cumulative_length += distance
     
-    print(cumulative_length)
+print(cumulative_length)
+
+lambert_conic = "+proj=lcc +lon_0=-108.28125 +lat_1=18.0491732 +lat_2=62.1911944 +lat_0=40.1201838 +datum=WGS84 +units=m +no_defs"
+
+#set title of map
+title(f"The Wall would have been {cumulative_length / 1000:.2f} km long")
+
+#project boder
+border_series = GeoSeries(border, crs=world.crs).to_crs(lambert_conic)
+
+#extract the bounds from the (projected) GeoSeries object
+minx, miny, maxx, maxy = border_series.geometry.iloc[0].bounds
+
+#set bounds (10'000m buffer around border, to provide context)
+buffer = 10000
+my_ax.set_xlim([minx - buffer, maxx + buffer])
+my_ax.set_ylim([miny - buffer, maxy + buffer])
+
+#plot the data
+usa.to_crs(lambert_conic).plot(
+    ax = my_ax,
+    color = '#ccebc5',
+    edgecolor = '#4daf4a',
+    linewidth = 0.5,
+    )
+
+mex.to_crs(lambert_conic).plot(
+    ax = my_ax,
+    color = '#fed9a6',
+    edgecolor = '#ff7f00',
+    linewidth = 0.5,
+    )
+
+border_series.plot(     #this has already been projected above!
+                   ax = my_ax,
+                   color = '#984ea3',
+                   linewidth = 2,
+                   )
+
+graticule.to_crs(lambert_conic).plot(
+    ax = my_ax,
+    color = 'grey',
+    linewidth = 1,
+    )
+
+# saveresult
+savefig('out/2.png', bbox_inches='tight')
+print("done!")
