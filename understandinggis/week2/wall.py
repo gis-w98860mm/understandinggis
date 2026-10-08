@@ -140,3 +140,52 @@ my_ax.legend(handles=[
     Patch(facecolor = '#fed9a6', edgecolor = '#ff7f00', label = 'Mexico'),
     Line2D([0], [0], color = '#984ea3', lw = 0.6, label = 'Border')
     ], loc='upper right')
+
+
+#Here is the line-by-line breakdown of 137-142:
+    
+#1. my_ax.legend(handles=[ ... ], loc='upper right')
+#my_ax.legend(): Creates the legend box on your plot axes.
+
+#handles=[ ... ]: Overrides automatic legend generation by explicitly passing a list of custom visual elements.
+
+#loc='upper right': Positions the legend box in the top-right corner of the plot.
+
+#2. Custom Legend Entries (Inside handles)
+#Line 139: USA Patch
+
+#Python
+#Patch(facecolor='#ccebc5', edgecolor='#4daf4a', label='USA')
+#Creates a colored rectangle (patch) for the legend entry:
+
+#facecolor='#ccebc5': Fills the patch box with light green.
+
+#edgecolor='#4daf4a': Outlines the patch box with a darker green border.
+
+#label='USA': Sets the text display name next to the box.
+
+#Line 140: Mexico Patch
+
+#Python
+#Patch(facecolor='#fed9a6', edgecolor='#ff7f00', label='Mexico')
+#Creates another colored rectangle for Mexico:
+
+#facecolor='#fed9a6': Fills the patch box with light orange.
+
+#edgecolor='#ff7f00': Outlines the patch box with a darker orange border.
+
+#label='Mexico': Sets the text display name next to the box.
+
+#Line 141: Border Line
+
+#Python
+#Line2D([0], [0], color='#984ea3', lw=0.6, label='Border')
+#Creates a line entry instead of a filled rectangle:
+
+#[0], [0]: Dummy coordinates required by Line2D so Matplotlib can render a line sample in the legend without needing real map data.
+
+#color='#984ea3': Sets the line color to purple.
+
+#lw=0.6: Sets the line width (linewidth) to 0.6.
+
+#label='Border': Sets the text display name next to the line.
