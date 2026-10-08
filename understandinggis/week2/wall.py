@@ -121,3 +121,13 @@ graticule.to_crs(lambert_conic).plot(
 # saveresult
 savefig('out/2.png', bbox_inches='tight')
 print("done!")
+
+#adds N arrow
+x, y, arrow_length = 0.98, 0.99, 0.1
+my_ax.annotate('N', xy=(x, y), xytext=(x, y-arrow_length),
+	arrowprops=dict(facecolor='black', width=5, headwidth=15),
+	ha='center', va='center', fontsize=20, xycoords=my_ax.transAxes)
+
+#adds scalebar
+my_ax.add_artist(ScaleBar(dx=1, units="m", location="lower left", length_fraction=0.25))
+
