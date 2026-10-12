@@ -23,10 +23,11 @@ utm_crs = water_points.estimate_utm_crs()
 
 print("estimated UTM CRS", utm_crs)
 
+
 gulu_district = gulu_district.to_crs(utm_crs)#.to_epsg()
 pop_points = pop_points.to_crs(utm_crs)#.to_epsg()
 water_points = water_points.to_crs(utm_crs)#.to_epsg()
-#applying elements of these shapefiles to an EPSG coordinates reference system
+#applying elements of these shapefiles to an EPSG/UTM coordinates reference system
 
 
 print(gulu_district)
