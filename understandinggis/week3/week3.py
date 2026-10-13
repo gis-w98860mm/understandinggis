@@ -10,33 +10,19 @@ distance = spherical_distance(345678, 456789, 445678, 556789)
 print(distance)
 
 from geopandas import read_file 
-import geopandas as gpd
 
-
-pop_points = read_file("P:/UGIS/data/gulu/pop_points.shp")
+#read in shapefiles, ensure CRS are all the same
+pop_points= read_file("P:/UGIS/data/gulu/pop_points.shp")
 water_points = read_file("P:/UGIS/data/gulu/water_points.shp")
 gulu_district = read_file("P:/UGIS/data/gulu/district.shp")
-#processing shapefiles
 
-#estimate correct UTM CRS using district boundary
-utm_crs = water_points.estimate_utm_crs()
-
-print("estimated UTM CRS", utm_crs)
-
-
-gulu_district = gulu_district.to_crs(utm_crs)#.to_epsg()
-pop_points = pop_points.to_crs(utm_crs)#.to_epsg()
-water_points = water_points.to_crs(utm_crs)#.to_epsg()
-#applying elements of these shapefiles to an EPSG/UTM coordinates reference system
-
-
-print(gulu_district)
 print(pop_points)
 print(water_points)
+print(gulu_district)
 
 
-print(water_points.estimate_utm_crs(datum_name='Arc 1960'))
-#geopandas uses a function that automates finding the zone and datum combination
+#pop_points_geometry = pop_points.iloc[24]
+#print(pop_points_geometry)
 
 
 
