@@ -5,6 +5,9 @@ def distance(x1, y1, x2, y2):
 
 from geopandas import read_file
 from shapely import STRtree
+from matplotlib_scalebar.scalebar import ScaleBar
+from matplotlib.pyplot import subplots, savefig, title
+# adding all the imports I need to do what I need to do, do this incrementally and keep adding through the process
 
 #read in shapefiles, ensure CRS are all the same
 pop_points = read_file("P:/UGIS/data/gulu/pop_points.shp")
@@ -150,7 +153,52 @@ print(f"Max distance to water in Gulu District: {max(distances):,.0f}m.")
 #',' is the , character used as thousands separator - for your 10k value!
 #.0f is used to represent a fixed point number w 0 decimal places -'2f' would give to decimal places!
 #m is metres of measurement!
-# find more modifiers on week 3 link in this section
+# find more modifiers on week 3 link in this section!
 
+#Plotting the map - FINALLY
+# create map axis object
+fig, my_ax = subplots(1, 1, figsize=(16, 10))
+
+# remove axes
+my_ax.axis('off')
+
+# add title
+title("Distance to Nearest Well, Gulu District, Uganda")
+
+# add the district boundary
+gulu_district.plot(
+    ax = my_ax,
+    color = (0, 0, 0, 0),	# this is (red, green, blue, alpha) and means black, but transparent (alpha=0)
+    linewidth = 1,
+	edgecolor = 'black',		# this is just a shortcut for (0, 0, 0, 1)
+    )
+
+# plot the locations, coloured by distance to water
+pop_points.plot(
+    ax = my_ax,
+    column = 'nearest_well',
+    linewidth = 0,
+	markersize = 1,
+    cmap = 'RdYlBu_r',
+    scheme = 'quantiles',
+    legend = 'True',
+    legend_kwds = {
+        'loc': 'lower right',
+        'title': 'Distance to Nearest Well'
+        }
+    )
+
+# add north arrow
+x, y, arrow_length = 0.98, 0.99, 0.1
+my_ax.annotate('N', xy=(x, y), xytext=(x, y-arrow_length),
+	arrowprops=dict(facecolor='black', width=5, headwidth=15),
+	ha='center', va='center', fontsize=20, xycoords=my_ax.transAxes)
+
+# add scalebar
+my_ax.add_artist(ScaleBar(dx=1, units="m", location="lower left", length_fraction=0.25))
+
+# save the result
+savefig('out/3.png', bbox_inches='tight')
+print("done!")
 
     
