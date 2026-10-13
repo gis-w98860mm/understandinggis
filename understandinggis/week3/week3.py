@@ -49,6 +49,16 @@ print(f"population points: {len(pop_points)}")
 print(f"Initial wells: {len(water_points)}")
 #we are exploring how many wells and pop points we have!
 
-#get the geometries 
+#get the geometries from the water points geodataframe as a list
+geoms = water_points.geometry.to_list()
+
+#initialise an instance of STRtree using the geometries
+idx = STRtree(geoms)
+
+#extracts all of the geometries from the water points geodataframe, converting from a Pandas.series list to a list
+#-recognisable to python with a '.to_list()' function
+
+#this then calcs a bounding box (smallest rectangle aligned to axis of CRS that contain a feature) for each water point
+#- geometry and load it into the spatial index
 
 
