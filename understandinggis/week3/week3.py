@@ -46,7 +46,7 @@ gulu_district.crs.to_epsg()
 #print(water_points.geometry)
 
 print(f"population points: {len(pop_points)}")
-print(f"Initial wells: {len(water_points)}")
+#print(f"Initial wells: {len(water_points)}")
 #we are exploring how many wells and pop points we have!
 
 #get the geometries from the water points geodataframe as a list
@@ -60,5 +60,41 @@ idx = STRtree(geoms)
 
 #this then calcs a bounding box (smallest rectangle aligned to axis of CRS that contain a feature) for each water point
 #- geometry and load it into the spatial index
+
+#Spatial Index LOADED!
+#Now, filter the wells dataset to exclude all boreholes outside of the Gulu District (defined by 'district' polygon):
+
+#1) get the spatial index representing boreholes
+#2) Use to very quicly return Index [ID] numbers of all boreholes that are contained within the bounding box of 'district'
+#3) Query the gdf with .iloc to return rows that match list of ID numbers
+#4) Topological '.within' test to assess whether each geometry in the smaller subsequent dataset is inside or not
+#5) Rebuild spatial index to only include those features within the district polygon
+
+#get one and only polygon from district dataset
+polygon = gulu_district.geometry.iloc[0]
+
+#how many rows are we starting with?
+print(f"Initial wells: {len(water_points.index)}")
+
+#acquiring the list of ID's/wells that intersect the bounds of the district
+possible_matches_index = idx.query(polygon)
+
+# use the indexes (ID's) within 'possible_matches_index' to extract possible matches from the gdf
+possible_matches = water_points.iloc[possible_matches_index]
+
+#now how many rows are left? - further filtering INTERSECT
+print(f"Filtered wells: {len(possible_matches.index)}")
+#How do we work this out? Print the length of one column using the index (list of ID's corresponding to each row 0,1,2)
+# Any column would do, but we use index, as this is guaranteed in every dataset!
+
+#FINALLY - the smaller dataset...do a '.within()' query to return a boolean list of vals - one for each row describing
+#- it is in the polygon or not - to do this, we must use a '.loc' query - taking boolean instead of 'iloc()' (only indexes)
+
+#search possible matches for precise matches using slower, but more precise method
+precise_matches = possible_matches.loc[possible_matches.within(polygon)]
+
+#how many rows of water_points are left? - further filtering WITHIN
+print(f"Filtered wells: {len(precise_matches.index)}")
+
 
 
