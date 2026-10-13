@@ -100,10 +100,8 @@ print(f"Filtered wells: {len(precise_matches.index)}")
 
 #We have filtered number of wells down to 744 boreholes - but spatial index no longer matches it!
 # WE must rebuild the spatial index using new smaller dataset
+idx = STRtree(precise_matches.geometry.to_list())
 
-precise_matches_index = idx.query(polygon)
-idx = STRtree(geoms)
-geoms = precise_matches.geometry.to_list()
 
 precise_matches = precise_matches.loc[precise_matches.within(polygon)]
 
