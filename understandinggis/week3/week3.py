@@ -5,6 +5,7 @@ def distance(x1, y1, x2, y2):
 
 from geopandas import read_file
 from shapely import STRtree
+from shapely import buffer
 from matplotlib_scalebar.scalebar import ScaleBar
 from matplotlib.pyplot import subplots, savefig, title
 # adding all the imports I need to do what I need to do, do this incrementally and keep adding through the process
@@ -53,6 +54,19 @@ geoms = water_points.geometry.to_list()
 #initialise an instance of STRtree using the geometries
 idx = STRtree(geoms)
 
+
+
+# ** HOW CAN WE MAKE THE PROCESS MORE EFFICIENT?! **
+
+water_points.sindex # - construct spatial index quickly
+
+#report # of wells before operation
+print(f"Initial wells: {len(water_points)}")
+
+
+
+
+
 #extracts all of the geometries from the water points geodataframe, converting from a Pandas.series list to a list
 #-recognisable to python with a '.to_list()' function
 
@@ -68,11 +82,24 @@ idx = STRtree(geoms)
 #4) Topological '.within' test to assess whether each geometry in the smaller subsequent dataset is inside or not
 #5) Rebuild spatial index to only include those features within the district polygon
 
-#get one and only polygon from district dataset
-polygon = gulu_district.geometry.iloc[0]
-
+#get one and only polygon from district dataset - ADD the buffer to account for nearest wells outside gulu_district
+polygon = gulu_district.geometry.iloc[0].buffer(10500)
 #how many rows are we starting with?
-print(f"Initial wells: {len(water_points.index)}")
+#print(f"Initial wells: {len(water_points.index)}")
+
+
+
+# ** MAKING THE PROCESS FASTER ** EXTRA ***
+# get the indexes of wells within district polygon
+precise_matches = water_points.loc[water_points.within(polygon)]
+
+#report how many wells there are after operation
+#Sprint(f"Filtered wells: {len(water_points)}")
+
+#**THIS APPROACH SKIPS POSSIBLE MATCHES ALTOGETHER!!** EXTRA ***
+
+
+
 
 #acquiring the list of ID's/wells that intersect the bounds of the district
 possible_matches_index = idx.query(polygon)
@@ -90,7 +117,7 @@ print(f"Filtered wells: {len(possible_matches.index)}")
 
 #search possible matches for precise matches using slower, but more precise method
 
-precise_matches = possible_matches.loc[possible_matches.within(polygon)]
+#precise_matches = water_points.loc[water_points.within(polygon)]
 
 #how many rows of water_points are left? - further filtering WITHIN
 print(f"Filtered wells: {len(precise_matches.index)}")
@@ -117,12 +144,16 @@ distances = []
 #2) Use resulting index number to get relevant row using '.iloc'
 #3) Measure the distance between current population point and nearest borehole, append result to the distanceslist 
 #- initialised outside the loop
-for id, house in pop_points.iterrows():
-    nearest_well_index = idx.nearest(house.geometry) #1) index of nearest well to current population point (house), extracting the one and only value from the list)
+#for id, house in pop_points.iterrows():
+   #nearest_well_index = idx.nearest(house.geometry) #1) index of nearest well to current population point (house), extracting the one and only value from the list)
     # get index of nearest well to the current population point using the .nearest() function of the STRtree object
-    nearest_well = precise_matches.iloc[nearest_well_index].geometry.geoms[0]
+   # nearest_well = precise_matches.iloc[nearest_well_index].geometry.geoms[0]
+
+# **VECTORISED FORMAT **
+_, distances = precise_matches.sindex.nearest(pop_points.geometry, return_all=False, return_distance=True)
+
     
-    distances.append(distance(house.geometry.x, house.geometry.y, nearest_well.x, nearest_well.y))
+#distances.append(distance(house.geometry.x, house.geometry.y, nearest_well.x, nearest_well.y))
 # ^ what the hell is goin on 'ere! - simple. you have defined a variable distance(), and you are literally slotting the coordinates of the houses and nearest wells - and looping this through the GDF with .iterrows()
 #print(type(nearest_well))
 #wells are returned as MULTIPOINT! GAH! 
@@ -136,7 +167,7 @@ print(distances[:5])
 #store distance to nearest well
 pop_points['nearest_well'] = distances
 
-print(pop_points)
+#print(pop_points)
 #we have decided to use pythag this week, less computationally intensive
 # Vincenty Equations - we would need to de-project the data to 3D long-lat coords before we could alc the ellipsoidal distance!
 # appropriate - we have selected a local projection - ARC 1960 - negligible error
@@ -200,5 +231,7 @@ my_ax.add_artist(ScaleBar(dx=1, units="m", location="lower left", length_fractio
 # save the result
 savefig('out/3.png', bbox_inches='tight')
 print("done!")
+
+# add a buffer?! - with the .buffer() function - the nearest well to some houses/pop_points may be OUTSIDE the gulu boundary
 
     
