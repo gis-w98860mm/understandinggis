@@ -1,13 +1,7 @@
-from math import sqrt 
+from math import sqrt
+def distance(x1, y1, x2, y2):
 
-def spherical_distance(x1, y1, x2, y2):
-    #this is indented and should be the code block that runs when the line is ran
-    distance = sqrt((x1 - x2)**2 + (y1-y2)**2) 
-    return distance
-
-distance = spherical_distance(345678, 456789, 445678, 556789)
-#finding a random distance
-print(distance)
+    return sqrt((x1 - x2)**2 + (y1 - y2)**2)
 
 from geopandas import read_file
 from shapely import STRtree
@@ -102,9 +96,38 @@ print(f"Filtered wells: {len(precise_matches.index)}")
 # WE must rebuild the spatial index using new smaller dataset
 idx = STRtree(precise_matches.geometry.to_list())
 
+#we want to loop through each pop point, calculating the nearest water point (spatial index = speedier!) and determine distance 
+#loop through gdf (geoDataFrame) called 'gdf' using iterrows, remember variable expansion (ID, row (single row of data))
+#**BELOW IS AN EXAMPLE:**
+#gdf = precise_matches
+#for id, row in gdf.iterrows():
+   # print(id) # printing index value (row number typically) of current row
+   # print(row.geometry) # printing the geometry of the current row
+   # print(row.name) # print out the contents of a column called 'name'
+    #print(row['name']) # an alternate way to print the contents of a column called 'name'
 
-precise_matches = precise_matches.loc[precise_matches.within(polygon)]
+#defining an empty list as 'distances'
+distances = []
+
+#looping through each population point
+
+#2) Use resulting index number to get relevant row using '.iloc'
+#3) Measure the distance between current population point and nearest borehole, append result to the distanceslist 
+#- initialised outside the loop
+for id, house in pop_points.iterrows():
+    nearest_well_index = idx.nearest(house.geometry) #1) index of nearest well to current population point (house), extracting the one and only value from the list)
+    # get index of nearest well to the current population point using the .nearest() function of the STRtree object
+    nearest_well = precise_matches.iloc[nearest_well_index].geometry.geoms[0]
+    
+    distances.append(distance(house.geometry.x, house.geometry.y, nearest_well.x, nearest_well.y))
+#print(type(nearest_well))
+#wells are returned as MULTIPOINT! GAH! 
+#multipoint is a collection of individual point objects 
+#use the '.geoms' property to return all of the points in the multipoint as a list
+
+ #we then measure the distace using distance() from part 1 and append the result to my distances list using distances.append()
+print(distances)
 
 
 
-
+    
