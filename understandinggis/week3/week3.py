@@ -120,14 +120,37 @@ for id, house in pop_points.iterrows():
     nearest_well = precise_matches.iloc[nearest_well_index].geometry.geoms[0]
     
     distances.append(distance(house.geometry.x, house.geometry.y, nearest_well.x, nearest_well.y))
+# ^ what the hell is goin on 'ere! - simple. you have defined a variable distance(), and you are literally slotting the coordinates of the houses and nearest wells - and looping this through the GDF with .iterrows()
 #print(type(nearest_well))
 #wells are returned as MULTIPOINT! GAH! 
 #multipoint is a collection of individual point objects 
 #use the '.geoms' property to return all of the points in the multipoint as a list
 
  #we then measure the distace using distance() from part 1 and append the result to my distances list using distances.append()
-print(distances)
+print(distances[:5])
+#this is called list slicing! :(start) to 5
 
+#store distance to nearest well
+pop_points['nearest_well'] = distances
+
+print(pop_points)
+#we have decided to use pythag this week, less computationally intensive
+# Vincenty Equations - we would need to de-project the data to 3D long-lat coords before we could alc the ellipsoidal distance!
+# appropriate - we have selected a local projection - ARC 1960 - negligible error
+
+mean_distance = (sum(distances) / len(distances))
+#print(f"Mean distance is: {mean_distance}")
+#.distance() functions in shapely and geopandas
+
+print(f"Min distance to water in Gulu District: {min(distances):,.0f}m.")
+print(f"Mean distance to water in Gulu District: {mean_distance:,.0f}m.")
+print(f"Max distance to water in Gulu District: {max(distances):,.0f}m.")
+
+#what the HEYLL is ":,.0f"?!?!?! - simple. ':' is the beginning of a modifier
+#',' is the , character used as thousands separator - for your 10k value!
+#.0f is used to represent a fixed point number w 0 decimal places -'2f' would give to decimal places!
+#m is metres of measurement!
+# find more modifiers on week 3 link in this section
 
 
     
