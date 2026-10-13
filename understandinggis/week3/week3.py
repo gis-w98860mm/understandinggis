@@ -43,13 +43,14 @@ gulu_district.crs.to_epsg()
 #for water_points in gulu_district:
    # water_points.within(gulu_district.geometry)
     
-#print(water_points.geometry)
+print(water_points.geometry)
 
-print(f"population points: {len(pop_points)}")
+#print(f"population points: {len(pop_points)}")
 #print(f"Initial wells: {len(water_points)}")
 #we are exploring how many wells and pop points we have!
 
 #get the geometries from the water points geodataframe as a list
+#geoms = water_points.geometry.to_list() BUT reassign geoms to precise_matches to rebuild the spatial index
 geoms = water_points.geometry.to_list()
 
 #initialise an instance of STRtree using the geometries
@@ -91,10 +92,21 @@ print(f"Filtered wells: {len(possible_matches.index)}")
 #- it is in the polygon or not - to do this, we must use a '.loc' query - taking boolean instead of 'iloc()' (only indexes)
 
 #search possible matches for precise matches using slower, but more precise method
+
 precise_matches = possible_matches.loc[possible_matches.within(polygon)]
 
 #how many rows of water_points are left? - further filtering WITHIN
 print(f"Filtered wells: {len(precise_matches.index)}")
+
+#We have filtered number of wells down to 744 boreholes - but spatial index no longer matches it!
+# WE must rebuild the spatial index using new smaller dataset
+
+precise_matches_index = idx.query(polygon)
+idx = STRtree(geoms)
+geoms = precise_matches.geometry.to_list()
+
+precise_matches = precise_matches.loc[precise_matches.within(polygon)]
+
 
 
 
