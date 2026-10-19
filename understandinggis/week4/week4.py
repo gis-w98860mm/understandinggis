@@ -195,8 +195,8 @@ if n_nodes < 3:
 
 #testing the new V-W function to remove one node and overwrite with a new, shorter list
 simplified_nodes = visvalingam_whyatt(coord_list, n_nodes,
-                                      print(len(areas)),
-                                      print(len(nodes_list))
+                                      print(len(coord_list)),
+                                      print(len(n_nodes))
 )
 
 
