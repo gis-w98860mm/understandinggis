@@ -109,6 +109,8 @@ n_nodes = int(len(coord_list) / 100.0 * (100 - SIMPLIFICATION_PERC))
 #NOW. we must ensure that there are minimum 3 nodes with this beauty
 if n_nodes < 3:
     exit()
+    
+# NOTE! we are using a conditional statement - to ensure we have a MINIMUM of 3 nodes - think to triangles within Visvalingam-Whyatt algorithm
    
     
 
