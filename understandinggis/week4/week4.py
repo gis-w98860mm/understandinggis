@@ -73,3 +73,26 @@ if uk.geom_type != 'MultiPolygon':
 # '!=' MEANS not equal to! if you didn't already get that YA DUMMY!
 # potential for if-elif-else statements? if criteria is not met!
 
+#working out which of it's polygons are the largest
+
+#initialise the variables to hold coords + area of largest polygon - making your dropbox!!
+biggest_area = 0
+coord_list = []
+
+# we are then looping through each polygon in multi to see the biggest in mainland GBR
+for poly in uk.geoms:
+    #if it is biggest so far?
+    if poly.area > biggest_area:
+    #store the new value for biggest area
+        biggest_area = poly.area
+        
+        #store the coords of the biggest polygon into this EMPTY LIST YA DUMMEH
+coords_list = list(poly.boundary.coords)
+print(coords_list) # creating and outputting a list of predefined coordinates that define the boundary for the largest polygon within this multipolygon!
+biggest_area_km = biggest_area / 100000000
+print(biggest_area_km)
+# how do we use .geoms here? we access the uk multipolygon and iterate over the underlying list of polygons within
+# what the hell is list(poly.boundary.coords)?? Simple. extracts the boundary of the polygon (boundary interior) using the .boundary() and then extracts the relevant coords that define this polygon boundary! with .coords()
+# we then use list() to .... well.. you know!
+# last bit we convert to kilometres...well done mate!
+
