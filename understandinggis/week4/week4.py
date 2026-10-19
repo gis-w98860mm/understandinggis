@@ -39,9 +39,41 @@
 #list_c = list_a + list_b
 #print(list_c)
 
+# ----------------------------------------------------------------------------------------------------------------
+
 # now time for the practical...
 from geopandas import read_file
 from sys import exit
+from math import sqrt
+
+# we are adding this from last week - pythag for distance (Sqrt of a2 + b2 = c2) REMEMBER REMEMBER!!!
+def distance(x1, y1, x2, y2):
+
+    return sqrt((x1 - x2)**2 + (y1 - y2)**2)
+
+#defining an empty function for the Visavalingam-Whyatt algorithm for line simplification
+# 'node_list' will be list of points needing to be simplified, n_nodes will be # of nodes returned in the simplified list
+# we cannot do much with this function until we establish how to calculate effective area of a point...
+# set formula for calculating area of triangle from it's coords - HERON'S FORMULA!!!
+# calc the semiperimeter of the triangle to get the area- Heron's formula - refer to paper notes!!
+def get_effective_area(a, b, c):
+    side_a = distance(b[0], b[1], c[0], c[1])
+    side_b = distance(a[0], a[1], c[0], c[1])
+    side_c = distance(a[0], a[1], b[0], b[1])
+    
+#calc the semiperimeter of the triangle (perimeter/2)
+    s = (side_a +side_b + side_c) / 2
+    
+# applying Heron's formula + return
+    return sqrt(s * (s - side_a) * (s - side_b) * (s-side_c))
+
+
+def visvalingam_whyatt(node_list, n_nodes):
+    ...
+   
+# functions help avoid repetition - if you are using an algorithm or a mathematical formula - you should definitely turn it into a function to simplify
+
+
 #open dataset of all countries across the world
 world = read_file("P:/UGIS/data/natural-earth/ne_10m_admin_0_countries.shp")
 
@@ -115,7 +147,13 @@ if n_nodes < 3:
 # DONT REPEAT YOURSELF - this variable stops us from repeating the desired simplification % and thus prevents mistakes
 # ELEGANT CODING!!! keep in mind FOR ASSESSMENTS
 
+#THE Visvalingam-Whyatt Algorithm
+# rather than adding the algorithm straight into our code - use function instead!
+#Why? Uno) Makes it neater and keeps the code for a discrete job separate from rest of code
+# Dos) We are able to call the function multiple times afterward , rather than copy-pasting code for who algorithm each time!
 
-    
+#ELEGANCE within code = MARKS WITHIN ASSESSMENTS!
+
+
 
 
