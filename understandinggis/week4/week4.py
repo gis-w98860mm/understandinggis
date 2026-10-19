@@ -85,6 +85,9 @@ def visvalingam_whyatt(node_list, n_nodes):
     #refer to the functions in week 1 if the insert confuses you still...DUMMY!!
     # note - we complete the total length of the list-1 index to take us to the FINAL index value for that list
     areas.insert(len(areas), {"point": node_list[len(node_list)-1]})
+        
+    print(len(node_list))
+    print(len(areas))
     
 
 # refer to Jonny's points and notes associated w pseudocode!
