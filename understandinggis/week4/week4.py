@@ -111,7 +111,11 @@ if n_nodes < 3:
     exit()
     
 # NOTE! we are using a conditional statement - to ensure we have a MINIMUM of 3 nodes - think to triangles within Visvalingam-Whyatt algorithm
-   
+# why is the variable 'SIMPLIFICATION' used - we can interchange the desired level of simplification - easier than if we'd have hard-coded '98' into the script
+# DONT REPEAT YOURSELF - this variable stops us from repeating the desired simplification % and thus prevents mistakes
+# ELEGANT CODING!!! keep in mind FOR ASSESSMENTS
+
+
     
 
 
