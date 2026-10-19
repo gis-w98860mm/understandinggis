@@ -88,11 +88,28 @@ for poly in uk.geoms:
         
         #store the coords of the biggest polygon into this EMPTY LIST YA DUMMEH
 coords_list = list(poly.boundary.coords)
-print(coords_list) # creating and outputting a list of predefined coordinates that define the boundary for the largest polygon within this multipolygon!
-biggest_area_km = biggest_area / 100000000
-print(biggest_area_km)
+#print(coords_list) # creating and outputting a list of predefined coordinates that define the boundary for the largest polygon within this multipolygon!
+#biggest_area_km = biggest_area / 100000000
+print(biggest_area)
 # how do we use .geoms here? we access the uk multipolygon and iterate over the underlying list of polygons within
 # what the hell is list(poly.boundary.coords)?? Simple. extracts the boundary of the polygon (boundary interior) using the .boundary() and then extracts the relevant coords that define this polygon boundary! with .coords()
 # we then use list() to .... well.. you know!
 # last bit we convert to kilometres...well done mate!
+
+#PREPARE FOR GENERALISATION!
+#Visvalingam-Whyatt algorithm - reduces a line to a defined # of nodes (points along line) (or vertices) - % of nodes that will be removed!
+
+#we are setting the % of nodes that we want to remove 
+SIMPLIFICATION_PERC = 98
+
+#ensure minimum 3 nodes (minimum required for a polgyon)
+n_nodes = int(len(coord_list) / 100.0 * (100 - SIMPLIFICATION_PERC))
+#int() function converts a specified value into an integer number - FYI
+
+#NOW. we must ensure that there are minimum 3 nodes with this beauty
+if n_nodes < 3:
+    exit()
+   
+    
+
 
