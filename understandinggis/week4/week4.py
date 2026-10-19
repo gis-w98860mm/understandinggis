@@ -81,13 +81,11 @@ def visvalingam_whyatt(node_list, n_nodes):
     # .append() (adding to...) the node and effective area to the empty 'areas' list
         areas.append({"point" : node_list[i], "area": area})
     #NOW - add a fake effective area of 0 to the list by using the .insert() function at index locations [0] (start) and len(areas) end of list (len(areas) is the end of the list because the list is empty - so it generates the value of the total length of that list to find the final value)
-        areas.insert(0, {"point": node_list[0], "area": 0})
+    areas.insert(0, {"point": node_list[0], "area": 0})
     #refer to the functions in week 1 if the insert confuses you still...DUMMY!!
-    # note - we complete the total length of the list with a '-1' index to take us to the FINAL index value for that list
-        areas.insert(len(areas), {"point": node_list[len(node_list)-1]})
-        print(len(area))
-        print(len(point))
-   #RETURN TO THIS IF IT CAUSES PROBLEMS?! - NO ERRORS RIGHT NOW?! ._.
+    # note - we complete the total length of the list-1 index to take us to the FINAL index value for that list
+    areas.insert(len(areas), {"point": node_list[len(node_list)-1]})
+    
 
 # refer to Jonny's points and notes associated w pseudocode!
 # how can this help you write your own V-W function?
@@ -196,7 +194,11 @@ if n_nodes < 3:
 
 
 #testing the new V-W function to remove one node and overwrite with a new, shorter list
-simplified_nodes = visvalingam_whyatt(coord_list, n_nodes)
+simplified_nodes = visvalingam_whyatt(coord_list, n_nodes,
+                                      print(len(areas)),
+                                      print(len(nodes_list))
+)
 
-print(simplified_nodes)
+
+
 
