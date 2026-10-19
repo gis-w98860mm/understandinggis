@@ -42,9 +42,11 @@
 # ----------------------------------------------------------------------------------------------------------------
 
 # now time for the practical...
-from geopandas import read_file
+from geopandas import read_file, GeoSeries
 from sys import exit
 from math import sqrt
+from shapely.geometry import LineString
+from matplotlib.pyplot import subplots, savefig, subplots_adjust
 
 # we are adding this from last week - pythag for distance (Sqrt of a2 + b2 = c2) REMEMBER REMEMBER!!!
 def distance(x1, y1, x2, y2):
@@ -67,10 +69,47 @@ def get_effective_area(a, b, c):
 # applying Heron's formula + return
     return sqrt(s * (s - side_a) * (s - side_b) * (s-side_c))
 
-
 def visvalingam_whyatt(node_list, n_nodes):
-    ...
-   
+    areas = []
+# using range() function to loop from second-to-first to second-to-last - to ensure the start and end points are NOT deleted!
+# we are using an index(1) at the beginning of our range function to highlight that this starts from the SECOND point
+# we use the '-1' at the end to remove the final point from the list?
+    for i in range(1, len(node_list)-1):
+    # getting the effective area and storing it in a dictionary called 'area'
+        area = get_effective_area(node_list[i-1], node_list[i], node_list[i+1])
+    # ^^ we are initialising a dictionary here to allow the computer to recognise that the effective area calcs we will undertake will occur before and after the selected point (node_list[i])
+    # .append() (adding to...) the node and effective area to the empty 'areas' list
+        areas.append({"point" : node_list[i], "area": area})
+    #NOW - add a fake effective area of 0 to the list by using the .insert() function at index locations [0] (start) and len(areas) end of list (len(areas) is the end of the list because the list is empty - so it generates the value of the total length of that list to find the final value)
+        areas.insert(0, {"point": node_list[0], "area": 0})
+    #refer to the functions in week 1 if the insert confuses you still...DUMMY!!
+    # note - we complete the total length of the list with a '-1' index to take us to the FINAL index value for that list
+        areas.insert(len(areas), {"point": node_list[len(node_list)-1]})
+        print(len(area))
+        print(len(point))
+   #RETURN TO THIS IF IT CAUSES PROBLEMS?! - NO ERRORS RIGHT NOW?! ._.
+
+# refer to Jonny's points and notes associated w pseudocode!
+# how can this help you write your own V-W function?
+#------------
+
+#Pseudocode for V-W algorithm:
+#Compute the effective area of each point
+
+#Delete the end points and store them in a separate list
+
+#REPEAT
+
+#Find the point with the least effective area and call it the current point
+	
+#Delete the current point from the list
+	
+#Recompute the effective area of the two adjoining points
+	
+#UNTIL The desired number of points remain
+
+#---------------------
+
 # functions help avoid repetition - if you are using an algorithm or a mathematical formula - you should definitely turn it into a function to simplify
 
 
@@ -119,7 +158,7 @@ for poly in uk.geoms:
         biggest_area = poly.area
         
         #store the coords of the biggest polygon into this EMPTY LIST YA DUMMEH
-coords_list = list(poly.boundary.coords)
+coord_list = list(poly.boundary.coords)
 #print(coords_list) # creating and outputting a list of predefined coordinates that define the boundary for the largest polygon within this multipolygon!
 #biggest_area_km = biggest_area / 100000000
 print(biggest_area)
@@ -141,7 +180,8 @@ n_nodes = int(len(coord_list) / 100.0 * (100 - SIMPLIFICATION_PERC))
 #NOW. we must ensure that there are minimum 3 nodes with this beauty
 if n_nodes < 3:
     exit()
-    
+    print("Too few nodes, exiting...")
+        
 # NOTE! we are using a conditional statement - to ensure we have a MINIMUM of 3 nodes - think to triangles within Visvalingam-Whyatt algorithm
 # why is the variable 'SIMPLIFICATION' used - we can interchange the desired level of simplification - easier than if we'd have hard-coded '98' into the script
 # DONT REPEAT YOURSELF - this variable stops us from repeating the desired simplification % and thus prevents mistakes
@@ -155,5 +195,8 @@ if n_nodes < 3:
 #ELEGANCE within code = MARKS WITHIN ASSESSMENTS!
 
 
+#testing the new V-W function to remove one node and overwrite with a new, shorter list
+simplified_nodes = visvalingam_whyatt(coord_list, n_nodes)
 
+print(simplified_nodes)
 
