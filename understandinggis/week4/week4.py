@@ -42,11 +42,12 @@
 # ----------------------------------------------------------------------------------------------------------------
 
 # now time for the practical...
-from geopandas import read_file, GeoSeries
+from geopandas import read_file #GeoSeries
 from sys import exit
 from math import sqrt
-from shapely.geometry import LineString
-from matplotlib.pyplot import subplots, savefig, subplots_adjust
+#from shapely.geometry import LineString
+#from matplotlib.pyplot import subplots, savefig, subplots_adjust
+
 
 # we are adding this from last week - pythag for distance (Sqrt of a2 + b2 = c2) REMEMBER REMEMBER!!!
 def distance(x1, y1, x2, y2):
@@ -71,64 +72,42 @@ def get_effective_area(a, b, c):
     return sqrt(s * (s - side_a) * (s - side_b) * (s-side_c))
 
 
-areas = [] 
 
 #node_list is defined within the function - passing a variable - 2 ways - either pass by reference (mutable), or pass by value (immutable)
 def visvalingam_whyatt(node_list, n_nodes):
-# using range() function to loop from second-to-first to second-to-last - to ensure the start and end points are NOT deleted!
+    # using range() function to loop from second-to-first to second-to-last - to ensure the start and end points are NOT deleted!
 # we are using an index(1) at the beginning of our range function to highlight that this starts from the SECOND point
 # we use the '-1' at the end to remove the final point from the list?
-    for index in range(1, len(node_list)-1):
-    # getting the effective area and storing it in a dictionary called 'area'
-        area = get_effective_area[node_list[index-1], node_list[index], node_list[index+1]]
-    # ^^ we are initialising a dictionary here to allow the computer to recognise that the effective area calcs we will undertake will occur before and after the selected point (node_list[i])
-    # .append() (adding to...) the node and effective area to the empty 'areas' list
-        areas.append({"point" : node_list[index], "area": area})
-    #END OF 'FOR' LOOP -----------------------------------------------------
+    areas = []
     #NOW - add a fake effective area of 0 to the list by using the .insert() function at index locations [0] (start) and len(areas) end of list (len(areas) is the end of the list because the list is empty - so it generates the value of the total length of that list to find the final value)
     areas.insert(0, {"point": node_list[0], "area": 0})
     #refer to the functions in week 1 if the insert confuses you still...DUMMY!!
     # note - we complete the total length of the list-1 index to take us to the FINAL index value for that list
-    areas.insert(len(areas), {"point": node_list[len(node_list)-1]})      
+    areas.insert(len(areas), {"point": node_list[len(node_list)-1], "area": 0})      
+    for i in range(1, len(node_list)-1):
+# getting the effective area and storing it in a dictionary called 'area'
+        area = get_effective_area(node_list[i-1], node_list[i], node_list[i+1])
+# ^^ we are initialising a dictionary here to allow the computer to recognise that the effective area calcs we will undertake will occur before and after the selected point (node_list[i])
+    # .append() (adding to...) the node and effective area to the empty 'areas' list
+        areas.append({"point" : node_list[i], "area": area})
+    #END OF 'FOR' LOOP -----------------------------------------------------
+    print(len(areas), len(node_list))
 
-    print(len(areas))
-    print(len(node_list))
 
-# Now we know effective area for each point - MUST loop through + start removing nodes. 
-# How can we do this? - repeatedly find the 
+#we are setting the % of nodes that we want to remove 
+SIMPLIFICATION_PERC = 98
 
-# refer to Jonny's points and notes associated w pseudocode!
-# how can this help you write your own V-W function?
-#------------
 
-#Pseudocode for V-W algorithm:
-#Compute the effective area of each point
 
-#Delete the end points and store them in a separate list
 
-#REPEAT
-
-#Find the point with the least effective area and call it the current point
-	
-#Delete the current point from the list
-	
-#Recompute the effective area of the two adjoining points
-	
-#UNTIL The desired number of points remain
-
-#---------------------
-
-# functions help avoid repetition - if you are using an algorithm or a mathematical formula - you should definitely turn it into a function to simplify
 
 
 #open dataset of all countries across the world
 world = read_file("P:/UGIS/data/natural-earth/ne_10m_admin_0_countries.shp")
 
-uk = world[(world.ISO_A3 == 'GBR')].to_crs(epsg=27700).geometry.iloc[0]
+uk = world[(world.ISO_A3 == 'GBR')].to_crs('EPSG:27700').geometry.iloc[0]
 #extract the UK from the dataset using the ISO_A3 initialism, project + extract the geometry - this is how we pull different pieces of the dataset
 
-#reporting the geometry type - in this case it is multipolygon! - CORRECT!
-print(f"geometry type: {uk.geom_type}")
 #this accesses the .geom_type property - stores (lineString, point, polygon properties!)
 # you are printing with an 'f' string - prints text based on the data identified.
 # knowing the type of an object is SO important for analysis - you can't use a .within() for a LineString!!!
@@ -156,6 +135,7 @@ if uk.geom_type != 'MultiPolygon':
 
 #initialise the variables to hold coords + area of largest polygon - making your dropbox!!
 biggest_area = 0
+
 coord_list = []
 
 # we are then looping through each polygon in multi to see the biggest in mainland GBR
@@ -169,17 +149,16 @@ for poly in uk.geoms:
 coord_list = list(poly.boundary.coords)
 #print(coords_list) # creating and outputting a list of predefined coordinates that define the boundary for the largest polygon within this multipolygon!
 #biggest_area_km = biggest_area / 100000000
-print(biggest_area)
+#print(biggest_area)
 # how do we use .geoms here? we access the uk multipolygon and iterate over the underlying list of polygons within
 # what the hell is list(poly.boundary.coords)?? Simple. extracts the boundary of the polygon (boundary interior) using the .boundary() and then extracts the relevant coords that define this polygon boundary! with .coords()
 # we then use list() to .... well.. you know!
 # last bit we convert to kilometres...well done mate!
+print(len(coord_list))
 
-#PREPARE FOR GENERALISATION!
-#Visvalingam-Whyatt algorithm - reduces a line to a defined # of nodes (points along line) (or vertices) - % of nodes that will be removed!
 
-#we are setting the % of nodes that we want to remove 
-SIMPLIFICATION_PERC = 98
+#reporting the geometry type - in this case it is multipolygon! - CORRECT!
+print(f"geometry type: {uk.geom_type}")
 
 #ensure minimum 3 nodes (minimum required for a polgyon)
 n_nodes = int(len(coord_list) / 100.0 * (100 - SIMPLIFICATION_PERC))
@@ -195,6 +174,59 @@ if n_nodes < 3:
 # DONT REPEAT YOURSELF - this variable stops us from repeating the desired simplification % and thus prevents mistakes
 # ELEGANT CODING!!! keep in mind FOR ASSESSMENTS
 
+#----------------------------------------------------------------------------------------
+# Now we know effective area for each point - MUST loop through + start removing nodes. 
+# How can we do this? - repeatedly find the point w the smallest effective area + remove from list!
+# BUT - FIRST - we need to make a copy (.copy() or deepcopy() if we are removing items from a list that we want to keep the original version of...
+# simply using the assignment operator '=' n lists/dictionaries/immutable objects will simply produce a reference to the same location in memory
+# HENCEFORTH (idk anymore) any changes made to the new copy will be reflected within origibal
+# copy is a member function of 'list' object...you can import from a library called 'copy'
+# are the contents of the list copied? (deep copy) 
+# we are only going to be removing items from our list rather than editing items within it - SHALLOW COPY
+  
+
+
+#  nodes = areas.copy()
+ 
+
+
+   # NOW we can do what we want with 'nodes' (shallow copy) without affecting 'areas' (the original)
+    #repeatedly remove nodes until we have reduced to desired number - use a 'while' loop
+    
+
+
+#------------------------------------------------------------
+# refer to Jonny's points and notes associated w pseudocode!
+# how can this help you write your own V-W function?
+#------------
+
+#Pseudocode for V-W algorithm:
+#Compute the effective area of each point
+
+#Delete the end points and store them in a separate list
+
+#REPEAT
+
+#Find the point with the least effective area and call it the current point
+	
+#Delete the current point from the list
+	
+#Recompute the effective area of the two adjoining points
+	
+#UNTIL The desired number of points remain
+
+#---------------------
+
+# functions help avoid repetition - if you are using an algorithm or a mathematical formula - you should definitely turn it into a function to simplify
+
+
+
+
+#PREPARE FOR GENERALISATION!
+#Visvalingam-Whyatt algorithm - reduces a line to a defined # of nodes (points along line) (or vertices) - % of nodes that will be removed!
+
+
+
 #THE Visvalingam-Whyatt Algorithm
 # rather than adding the algorithm straight into our code - use function instead!
 #Why? Uno) Makes it neater and keeps the code for a discrete job separate from rest of code
@@ -205,10 +237,6 @@ if n_nodes < 3:
 
 #testing the new V-W function to remove one node and overwrite with a new, shorter list
 simplified_nodes = visvalingam_whyatt(coord_list, n_nodes)
-print(len(simplified_nodes))
-
-
-
 
 
 
