@@ -93,7 +93,9 @@ def visvalingam_whyatt(node_list, n_nodes):
 
     print(len(areas))
     print(len(node_list))
- 
+
+# Now we know effective area for each point - MUST loop through + start removing nodes. 
+# How can we do this? - repeatedly find the 
 
 # refer to Jonny's points and notes associated w pseudocode!
 # how can this help you write your own V-W function?
