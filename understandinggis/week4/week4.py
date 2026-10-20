@@ -62,33 +62,38 @@ def get_effective_area(a, b, c):
     side_a = distance(b[0], b[1], c[0], c[1])
     side_b = distance(a[0], a[1], c[0], c[1])
     side_c = distance(a[0], a[1], b[0], b[1])
-    
+    # what the hell is this? Simple. 'a', 'b', and 'c' are coordinate pairs with tuples [x, y] what you are doing is plugging the relevant 'x' and 'y' coords into your equation
+    # if you match it with the distance function, you are simply dropping the correct coords into each equation, to get the length of each side!
 #calc the semiperimeter of the triangle (perimeter/2)
     s = (side_a +side_b + side_c) / 2
     
 # applying Heron's formula + return
     return sqrt(s * (s - side_a) * (s - side_b) * (s-side_c))
 
+
+areas = [] 
+
+#node_list is defined within the function - passing a variable - 2 ways - either pass by reference (mutable), or pass by value (immutable)
 def visvalingam_whyatt(node_list, n_nodes):
-    areas = []
 # using range() function to loop from second-to-first to second-to-last - to ensure the start and end points are NOT deleted!
 # we are using an index(1) at the beginning of our range function to highlight that this starts from the SECOND point
 # we use the '-1' at the end to remove the final point from the list?
-    for i in range(1, len(node_list)-1):
+    for index in range(1, len(node_list)-1):
     # getting the effective area and storing it in a dictionary called 'area'
-        area = get_effective_area(node_list[i-1], node_list[i], node_list[i+1])
+        area = get_effective_area[node_list[index-1], node_list[index], node_list[index+1]]
     # ^^ we are initialising a dictionary here to allow the computer to recognise that the effective area calcs we will undertake will occur before and after the selected point (node_list[i])
     # .append() (adding to...) the node and effective area to the empty 'areas' list
-        areas.append({"point" : node_list[i], "area": area})
+        areas.append({"point" : node_list[index], "area": area})
+    #END OF 'FOR' LOOP -----------------------------------------------------
     #NOW - add a fake effective area of 0 to the list by using the .insert() function at index locations [0] (start) and len(areas) end of list (len(areas) is the end of the list because the list is empty - so it generates the value of the total length of that list to find the final value)
     areas.insert(0, {"point": node_list[0], "area": 0})
     #refer to the functions in week 1 if the insert confuses you still...DUMMY!!
     # note - we complete the total length of the list-1 index to take us to the FINAL index value for that list
-    areas.insert(len(areas), {"point": node_list[len(node_list)-1]})
-        
-    print(len(node_list))
+    areas.insert(len(areas), {"point": node_list[len(node_list)-1]})      
+
     print(len(areas))
-    
+    print(len(node_list))
+ 
 
 # refer to Jonny's points and notes associated w pseudocode!
 # how can this help you write your own V-W function?
@@ -197,10 +202,10 @@ if n_nodes < 3:
 
 
 #testing the new V-W function to remove one node and overwrite with a new, shorter list
-simplified_nodes = visvalingam_whyatt(coord_list, n_nodes,
-                                      print(len(coord_list)),
-                                      print(len(n_nodes))
-)
+simplified_nodes = visvalingam_whyatt(coord_list, n_nodes)
+print(len(simplified_nodes))
+
+
 
 
 
