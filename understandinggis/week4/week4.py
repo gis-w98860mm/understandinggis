@@ -85,8 +85,28 @@ def get_effective_area(a, b, c):
 
 	# apply Heron's formula and return
 	return sqrt(s * (s - side_a) * (s - side_b) * (s - side_c))
+#------------------------------------------------------------
+# refer to Jonny's points and notes associated w pseudocode!
+# how can this help you write your own V-W function?
+#------------
 
+#Pseudocode for V-W algorithm:
+#Compute the effective area of each point
 
+#Delete the end points and store them in a separate list
+
+#REPEAT
+
+#Find the point with the least effective area and call it the current point
+	
+#Delete the current point from the list
+	
+#Recompute the effective area of the two adjoining points
+	
+#UNTIL The desired number of points remain
+
+#---------------------
+# 'i' is INDEX!!!!! RAAAAA
 
 #node_list is defined within the function - passing a variable - 2 ways - either pass by reference (mutable), or pass by value (immutable)
 def visvalingam_whyatt(node_list, n_nodes):
@@ -106,12 +126,37 @@ def visvalingam_whyatt(node_list, n_nodes):
      # note - we complete the total length of the list-1 index to take us to the FINAL index value for that list
     areas.insert(len(areas), {"point": node_list[len(node_list)-1], "area": 0})
     #END OF 'FOR' LOOP -----------------------------------------------------
-    print(len(areas))
-    print(len(node_list))
-    print(areas[33]['point']) 
-    
-# can we re-explain this please?!
+ #   print(f"The number of areas is {len(areas)}")
+ #   print(f"The number of nodes is {len(node_list)}")
+ #   print(f"The coordinates of the specified area is {areas[22]['point']}")
+    nodes = areas.copy() # create a 'sticky note' list that we can loop through to individually pick out the smallest effective area values - so the computer can identify the smallest in the sticky note list - NEVER DELETE FROM MAIN LIST
+    # we can now do whatever we want with the 'nodes' variable without altering the 'areas' original copy
+    # now we want to start the process of repeatedly deleting nodes until reduced to desired number - use a DIFF type of loop!? a 'while' loop? CRAZY
+    # similar to a 'for' loop, but repeats until a condition is met - we want to loop continually until we have the value of the 'n_nodes' variable below
+    # REMEMBER - the 'n_nodes' variable has our desired simplification %
+    while len(nodes) > n_nodes: # MAKE SURE YOU KNOW THAT THIS ('NODES') IS A SHALLOW COPY
+        min_area = float("inf") # we are defining a minimum area variable using the a float() - converts into a floating-point number (decimal point number)
+        for i in range(1, len(nodes)-1): # this range is always highlighting that we always have -1 less in areas list than nodes list # '1' in square brackets is the second value in an index but '1' is circle brackets is always the first
+            if nodes[i]['area'] < min_area:
+                min_area = area
+                node_to_delete = i
+        nodes.pop(node_to_delete) #remove the node (w/ 3 coords) related to the min_area (smallest area in list)
+        print(len(nodes)) # print the amount of nodes left within the list - you SHOULD be able to see it counting down if all is CORRECT! :) 
 
+# recalculate effective area for point to left and rigt of the point that we removed
+# CLARIFICATION - these two nodes will be, the one to the left of the deleted node, and also the node at the location of 'node_to_delete' (node_to_delete stays the same due to every node to the right of the deleted node moving to the left)(refer to notes for examples on what this looks like)
+    if node_to_delete > 1: # if there is a node to the left of the deleted node, recalc effective area - we are still traversing through the node list - dont delete but recalculate the area - the '1' here represents the start of the list
+        nodes[node_to_delete-1]['area'] = get_effective_area(nodes[node_to_delete-2]['point'], nodes[node_to_delete-1]['point'], nodes[node_to_delete])
+# 'point' and 'area' are for reusability of the function
+# if there is a node to the right of the deleted node..recalc effective area
+    if node_to_delete < len(nodes)-1: # telling the computer that it has reached the end of the nodes (sticky note) list ('-1' represents the penultimate value in the list - REMEMBER - that we cannot calculate the effective area with the end points of a line!!)
+        nodes[node_to_delete]['area'] = get_effective_area(nodes[node_to_delete-1]['point'], nodes[node_to_delete]['point'], nodes[node_to_delete+1]['point'])
+# the ['point] also highlights to the computer that we are using the coordinates of the specified points in the 'nodes' list - we have 3 pairs of coords within these two 'if' statements!!
+
+#extract the nodes and return - we will use list comprehension (see paper notes) to extract just the coords (NOT effective areas which we no longer require) from the nodes (sticky note) list!
+    return [ node['point'] for node in nodes] 
+    
+# we dont need another for loop because 'while' is already in the for loop!!!
 
 osgb = "+proj=tmerc +lat_0=49 +lon_0=-2 +k=0.9996012717 +x_0=400000 +y_0=-100000 +ellps=airy +towgs84=446.448,-125.157,542.06,0.15,0.247,0.842,-20.489 +units=m +no_defs"
 
@@ -163,7 +208,7 @@ for poly in uk.geoms:
     #store the new value for biggest area
         biggest_area = poly.area
         
-        #store the coords of the biggest polygon into this EMPTY LIST YA DUMMEH
+        #store the coords of the biggest polygon into this EMPTY LIST YA DUMME
         coord_list = list(poly.boundary.coords)
 #print(coords_list) # creating and outputting a list of predefined coordinates that define the boundary for the largest polygon within this multipolygon!
 #biggest_area_km = biggest_area / 100000000
@@ -200,6 +245,7 @@ if n_nodes < 3:
 # are the contents of the list copied? (deep copy) 
 # we are only going to be removing items from our list rather than editing items within it - SHALLOW COPY
   
+# the .copy() function is ADDED to the V-W FUNCTION!
 
  
 
@@ -209,27 +255,7 @@ if n_nodes < 3:
     
 
 
-#------------------------------------------------------------
-# refer to Jonny's points and notes associated w pseudocode!
-# how can this help you write your own V-W function?
-#------------
 
-#Pseudocode for V-W algorithm:
-#Compute the effective area of each point
-
-#Delete the end points and store them in a separate list
-
-#REPEAT
-
-#Find the point with the least effective area and call it the current point
-	
-#Delete the current point from the list
-	
-#Recompute the effective area of the two adjoining points
-	
-#UNTIL The desired number of points remain
-
-#---------------------
 
 # functions help avoid repetition - if you are using an algorithm or a mathematical formula - you should definitely turn it into a function to simplify
 
