@@ -277,6 +277,16 @@ if n_nodes < 3:
 
 #testing the new V-W function to remove one node and overwrite with a new, shorter list
 simplified_nodes = visvalingam_whyatt(coord_list, n_nodes)
+print(len(simplified_nodes)) # HURRAH you have your very own list of coords for the simplified_nodes
 
+#make a linestring out of coords
+before_line = LineString(coord_list)
+print(f"original node count: {len(coord_list)}")
+print(f"original length: {before_line.length / 1000:.2f}km/n") # dividing by 1000 for kilometres
 
+#making the resultant list of coords into a line
+after_line = LineString(simplified_nodes)
+print(f"simplified node count: {len(simplified_nodes)}")
+print(f"simplified length: {after_line.length / 1000:.2f}km/n")
+# using the .length function to calculate the overall length if we were to connect the dots between all the coords!
 
