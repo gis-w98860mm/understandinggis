@@ -138,22 +138,25 @@ def visvalingam_whyatt(node_list, n_nodes):
         min_area = float("inf") # we are defining a minimum area variable using the a float() - converts into a floating-point number (decimal point number)
         for i in range(1, len(nodes)-1): # this range is always highlighting that we always have -1 less in areas list than nodes list # '1' in square brackets is the second value in an index but '1' is circle brackets is always the first
             if nodes[i]['area'] < min_area:
-                min_area = area
+                min_area = nodes[i]['area']
                 node_to_delete = i
         nodes.pop(node_to_delete) #remove the node (w/ 3 coords) related to the min_area (smallest area in list)
         print(len(nodes)) # print the amount of nodes left within the list - you SHOULD be able to see it counting down if all is CORRECT! :) 
 
 # recalculate effective area for point to left and rigt of the point that we removed
 # CLARIFICATION - these two nodes will be, the one to the left of the deleted node, and also the node at the location of 'node_to_delete' (node_to_delete stays the same due to every node to the right of the deleted node moving to the left)(refer to notes for examples on what this looks like)
-    if node_to_delete > 1: # if there is a node to the left of the deleted node, recalc effective area - we are still traversing through the node list - dont delete but recalculate the area - the '1' here represents the start of the list
-        nodes[node_to_delete-1]['area'] = get_effective_area(nodes[node_to_delete-2]['point'], nodes[node_to_delete-1]['point'], nodes[node_to_delete])
+        if node_to_delete > 1: # if there is a node to the left of the deleted node, recalc effective area - we are still traversing through the node list - dont delete but recalculate the area - the '1' here represents the start of the list
+            nodes[node_to_delete-1]['area'] = get_effective_area(nodes[node_to_delete-2]['point'],
+                nodes[node_to_delete-1]['point'], nodes[node_to_delete]['point'])
 # 'point' and 'area' are for reusability of the function
 # if there is a node to the right of the deleted node..recalc effective area
-    if node_to_delete < len(nodes)-1: # telling the computer that it has reached the end of the nodes (sticky note) list ('-1' represents the penultimate value in the list - REMEMBER - that we cannot calculate the effective area with the end points of a line!!)
-        nodes[node_to_delete]['area'] = get_effective_area(nodes[node_to_delete-1]['point'], nodes[node_to_delete]['point'], nodes[node_to_delete+1]['point'])
+        if node_to_delete < len(nodes)-1: # telling the computer that it has reached the end of the nodes (sticky note) list ('-1' represents the penultimate value in the list - REMEMBER - that we cannot calculate the effective area with the end points of a line!!)
+            nodes[node_to_delete]['area'] = get_effective_area(nodes[node_to_delete-1]['point'],
+                nodes[node_to_delete]['point'], nodes[node_to_delete+1]['point'])
 # the ['point] also highlights to the computer that we are using the coordinates of the specified points in the 'nodes' list - we have 3 pairs of coords within these two 'if' statements!!
 
 #extract the nodes and return - we will use list comprehension (see paper notes) to extract just the coords (NOT effective areas which we no longer require) from the nodes (sticky note) list!
+
     return [ node['point'] for node in nodes] 
     
 # we dont need another for loop because 'while' is already in the for loop!!!
@@ -181,9 +184,9 @@ uk = world[(world.ISO_A3 == 'GBR')].to_crs(osgb).geometry.iloc[0]
 # we want to extract mainland Great Britain from the 'uk' multipolygon - remove other polygons such as North Ireland!
 # HOW?! simple. loop through each polygon (via the .geoms property), then use the .area property to calc area - ONLY APPLICABLE TO multipolygons!
 # we add a FAILSAFE - quit the analysis if we are dealing with anything other than a multipolygon:
-if uk.geom_type != 'MultiPolygon':
-        print("Geometry is not a MultiPolygon, exiting...")
-        exit()
+#if uk.geom_type != 'MultiPolygon':
+#        print("Geometry is not a MultiPolygon, exiting...")
+#        exit()
         #look before you leap programming...checking to make sure we are not gonna make an error - YA DUMMY! DUMMYPROOFING
 #.geom_type is the conditional statement to ensure it is only a multipolygon!
 # '!=' MEANS not equal to! if you didn't already get that YA DUMMY!
@@ -207,9 +210,36 @@ for poly in uk.geoms:
     if poly.area > biggest_area:
     #store the new value for biggest area
         biggest_area = poly.area
-        
         #store the coords of the biggest polygon into this EMPTY LIST YA DUMME
         coord_list = list(poly.boundary.coords)
+        #ensure minimum 3 nodes (minimum required for a polgyon)
+        #make a linestring out of coords 
+               
+n_nodes = int(len(coord_list) / 100.0 * (100 - SIMPLIFICATION_PERC))
+        #int() function converts a specified value into an integer number - FYI
+    #NOW. we must ensure that there are minimum 3 nodes with this beauty
+    
+if n_nodes < 3:
+   nodes = 3    
+        
+#testing the new V-W function to remove one node and overwrite with a new, shorter list
+simplified_nodes = visvalingam_whyatt(coord_list, n_nodes)
+#print(len(simplified_nodes)) # HURRAH you have your very own list of coords for the simplified_nodes
+        
+before_line = LineString(coord_list)
+print(f"original node count: {len(coord_list)}")
+print(f"original length: {before_line.length / 1000:.2f}km/n") # dividing by 1000 for kilometres  
+        
+        #making the resultant list of coords into a line
+after_line = LineString(simplified_nodes)
+print(f"simplified node count: {len(simplified_nodes)}")
+print(f"simplified length: {after_line.length / 1000:.2f}km/n")
+
+# using the .length function to calculate the overall length if we were to connect the dots between all the coords!
+
+
+        
+     
 #print(coords_list) # creating and outputting a list of predefined coordinates that define the boundary for the largest polygon within this multipolygon!
 #biggest_area_km = biggest_area / 100000000
 #print(biggest_area)
@@ -224,13 +254,7 @@ for poly in uk.geoms:
 #reporting the geometry type - in this case it is multipolygon! - CORRECT!
 print(f"geometry type: {uk.geom_type}")
 
-#ensure minimum 3 nodes (minimum required for a polgyon)
-n_nodes = int(len(coord_list) / 100.0 * (100 - SIMPLIFICATION_PERC))
-#int() function converts a specified value into an integer number - FYI
 
-#NOW. we must ensure that there are minimum 3 nodes with this beauty
-if n_nodes < 3:
-	n_nodes = 3 
         
 # NOTE! we are using a conditional statement - to ensure we have a MINIMUM of 3 nodes - think to triangles within Visvalingam-Whyatt algorithm
 
@@ -275,18 +299,57 @@ if n_nodes < 3:
 #ELEGANCE within code = MARKS WITHIN ASSESSMENTS!
 
 
-#testing the new V-W function to remove one node and overwrite with a new, shorter list
-simplified_nodes = visvalingam_whyatt(coord_list, n_nodes)
-print(len(simplified_nodes)) # HURRAH you have your very own list of coords for the simplified_nodes
 
-#make a linestring out of coords
-before_line = LineString(coord_list)
-print(f"original node count: {len(coord_list)}")
-print(f"original length: {before_line.length / 1000:.2f}km/n") # dividing by 1000 for kilometres
 
-#making the resultant list of coords into a line
-after_line = LineString(simplified_nodes)
-print(f"simplified node count: {len(simplified_nodes)}")
-print(f"simplified length: {after_line.length / 1000:.2f}km/n")
-# using the .length function to calculate the overall length if we were to connect the dots between all the coords!
 
+
+
+
+# WE ARE NOW BUILDING THE MAP :)
+
+# create map axis object, with two axes (maps)
+fig, my_axs = subplots(1, 2, figsize=(16, 10))
+
+# get the proj string definition for British National Grid (OSGB)
+osgb = "+proj=tmerc +lat_0=49 +lon_0=-2 +k=0.9996012717 +x_0=400000 +y_0=-100000 +ellps=airy +towgs84=446.448,-125.157,542.06,0.15,0.247,0.842,-20.489 +units=m +no_defs"
+
+# set titles
+fig.suptitle("The Length of the Coastline of Mainland Great Britain")
+my_axs[0].set_title(f"Original: {before_line.length / 1000:.0f}km, {len(coord_list)} nodes.")
+my_axs[1].set_title(f"{SIMPLIFICATION_PERC}% Simplified: {after_line.length / 1000:.0f}km, {len(simplified_nodes)} nodes.")
+
+# reduce the gap between the subplots
+subplots_adjust(wspace=0)
+
+# add the original coastline
+GeoSeries(before_line, crs=osgb).plot(
+    ax=my_axs[0],
+    color='blue',
+    linewidth = 0.6,
+	)
+
+# add the new coastline
+GeoSeries(after_line, crs=osgb).plot(
+    ax=my_axs[1],
+    color='red',
+    linewidth = 0.6,
+	)
+
+# edit individual axis
+for my_ax in my_axs:
+
+	# remove axes
+	my_ax.axis('off')
+
+	# add north arrow
+	x, y, arrow_length = 0.95, 0.99, 0.1
+	my_ax.annotate('N', xy=(x, y), xytext=(x, y-arrow_length),
+		arrowprops=dict(facecolor='black', width=5, headwidth=15),
+		ha='center', va='center', fontsize=20, xycoords=my_ax.transAxes)
+
+	# add scalebar
+	my_ax.add_artist(ScaleBar(dx=2, units="m", location="lower right"))
+
+# save the result
+savefig(f'out/4.png', bbox_inches='tight')
+print("done! ;]")
