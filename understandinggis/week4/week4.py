@@ -48,8 +48,10 @@ from shapely.geometry import LineString
 from geopandas import read_file, GeoSeries
 from matplotlib_scalebar.scalebar import ScaleBar
 from matplotlib.pyplot import subplots, savefig, subplots_adjust
+
+
 #from shapely.geometry import LineString
-#from matplotlib.pyplot import subplots, savefig, subplots_adjust
+#import matplotlib.ft2font
 
 
 # we are adding this from last week - pythag for distance (Sqrt of a2 + b2 = c2) REMEMBER REMEMBER!!!
@@ -113,13 +115,13 @@ def visvalingam_whyatt(node_list, n_nodes):
     # using range() function to loop from second-to-first to second-to-last - to ensure the start and end points are NOT deleted!
     # we are using an index(1) at the beginning of our range function to highlight that this starts from the SECOND point
     # we use the '-1' at the end to remove the final point from the list?
-    areas = []  
-    for i in range(1, len(node_list)-1):
+    areas = [{"point": node_list[i], "area": get_effective_area(node_list[i-1], node_list[i], node_list[i+1])} for i in range(1,(len(node_list)-1)) ]  
+    #for i in range(1, len(node_list)-1): --------------> THIS DOWN TO AREAS.APPEND HAS BEEN SUBJECT TO LIST COMPREHENSION :]
 # getting the effective area and storing it in a dictionary called 'area'
-        area = get_effective_area(node_list[i-1], node_list[i], node_list[i+1])
+       # area = get_effective_area(node_list[i-1], node_list[i], node_list[i+1])
 # ^^ we are initialising a dictionary here to allow the computer to recognise that the effective area calcs we will undertake will occur before and after the selected point (node_list[i])
     # .append() (adding to...) the node and effective area to the empty 'areas' list
-        areas.append({"point": node_list[i], "area": area})
+    #    areas.append({"point": node_list[i], "area": area})
      #NOW - add a fake effective area of 0 to the list by using the .insert() function at index locations [0] (start) and len(areas) end of list (len(areas) is the end of the list because the list is empty - so it generates the value of the total length of that list to find the final value)
     areas.insert(0,{"point": node_list[0], "area": 0})
      #refer to the functions in week 1 if the insert confuses you still...DUMMY!!
@@ -191,7 +193,7 @@ uk = world[(world.ISO_A3 == 'GBR')].to_crs(osgb).geometry.iloc[0]
 #.geom_type is the conditional statement to ensure it is only a multipolygon!
 # '!=' MEANS not equal to! if you didn't already get that YA DUMMY!
 # potential for if-elif-else statements? if criteria is not met!
-
+EXCLUSION_AREA = 500000000
 SIMPLIFICATION_PERC = 98
 # why is the variable 'SIMPLIFICATION' used - we can interchange the desired level of simplification - easier than if we'd have hard-coded '98' into the script
 # DONT REPEAT YOURSELF - this variable stops us from repeating the desired simplification % and thus prevents mistakes
@@ -199,9 +201,20 @@ SIMPLIFICATION_PERC = 98
 #----------------------------------------------------------------------------------------------
 #working out which of it's polygons are the largest:
 
+    
+#initialise counter variables 
+original_nodes = 0
+original_length = 0
+original_islands = 0
+
+simplified_nodes = 0
+simplified_length = 0
+simplified_islands = 0
 
 #empty list for coordinates to drop into
 coord_list = []
+original_lines = []
+simplified_lines = []
 #initialise the variables to hold coords + area of largest polygon - making your dropbox!!
 biggest_area = 0
 # we are then looping through each polygon in multi to see the biggest in mainland GBR
@@ -214,26 +227,41 @@ for poly in uk.geoms:
         coord_list = list(poly.boundary.coords)
         #ensure minimum 3 nodes (minimum required for a polgyon)
         #make a linestring out of coords 
-               
-n_nodes = int(len(coord_list) / 100.0 * (100 - SIMPLIFICATION_PERC))
+    before_line = LineString(coord_list)
+    original_lines.append(before_line)
+    
+    #make sure to update the counter vairables previously initialised
+    original_nodes += len(coord_list)
+    original_length += before_line.length / 1000
+    original_islands += 1
+    
+    
+    
+    if poly.area > EXCLUSION_AREA:
+                   
+        n_nodes = int(len(coord_list) / 100.0 * (100 - SIMPLIFICATION_PERC))
         #int() function converts a specified value into an integer number - FYI
     #NOW. we must ensure that there are minimum 3 nodes with this beauty
     
-if n_nodes < 3:
-   nodes = 3    
+        if n_nodes < 3:
+           nodes = 3    
         
 #testing the new V-W function to remove one node and overwrite with a new, shorter list
-simplified_nodes = visvalingam_whyatt(coord_list, n_nodes)
+        simplified_nodes = visvalingam_whyatt(coord_list, n_nodes)
+        
+        #make the resulting list of coords into a line
+        after_line = LineString(simplified_nodes)
+        simplified_lines.append(after_line)
 #print(len(simplified_nodes)) # HURRAH you have your very own list of coords for the simplified_nodes
         
-before_line = LineString(coord_list)
-print(f"original node count: {len(coord_list)}")
-print(f"original length: {before_line.length / 1000:.2f}km/n") # dividing by 1000 for kilometres  
+
+print(f"original node count: {original_nodes}")
+print(f"original length: {original_length:.2f}km/n") # dividing by 1000 for kilometres  
         
         #making the resultant list of coords into a line
 after_line = LineString(simplified_nodes)
-print(f"simplified node count: {len(simplified_nodes)}")
-print(f"simplified length: {after_line.length / 1000:.2f}km/n")
+print(f"simplified node count: {simplified_nodes}")
+print(f"simplified length: {simplified_length:.2f}km/n")
 
 # using the .length function to calculate the overall length if we were to connect the dots between all the coords!
 
@@ -315,21 +343,21 @@ osgb = "+proj=tmerc +lat_0=49 +lon_0=-2 +k=0.9996012717 +x_0=400000 +y_0=-100000
 
 # set titles
 fig.suptitle("The Length of the Coastline of Mainland Great Britain")
-my_axs[0].set_title(f"Original: {before_line.length / 1000:.0f}km, {len(coord_list)} nodes.")
-my_axs[1].set_title(f"{SIMPLIFICATION_PERC}% Simplified: {after_line.length / 1000:.0f}km, {len(simplified_nodes)} nodes.")
+my_axs[0].set_title(f"Original:\n{original_islands} islands, {original_length:,.0f}km, {original_nodes} nodes.")
+my_axs[1].set_title(f"{SIMPLIFICATION_PERC}% Simplified & ${EXCLUSION_AREA / 1000000:,.0f}km^2$ Exclusion:\n{simplified_islands} islands, {simplified_length:,.0f}km, {simplified_nodes} nodes.")
 
 # reduce the gap between the subplots
 subplots_adjust(wspace=0)
 
 # add the original coastline
-GeoSeries(before_line, crs=osgb).plot(
+GeoSeries(original_lines, crs=osgb).plot(
     ax=my_axs[0],
     color='blue',
     linewidth = 0.6,
 	)
 
 # add the new coastline
-GeoSeries(after_line, crs=osgb).plot(
+GeoSeries(simplified_lines, crs=osgb).plot(
     ax=my_axs[1],
     color='red',
     linewidth = 0.6,
@@ -348,8 +376,8 @@ for my_ax in my_axs:
 		ha='center', va='center', fontsize=20, xycoords=my_ax.transAxes)
 
 	# add scalebar
-	my_ax.add_artist(ScaleBar(dx=2, units="m", location="lower right"))
+	my_ax.add_artist(ScaleBar(dx=1, units="m", location="lower right"))
 
 # save the result
-savefig(f'out/4.png', bbox_inches='tight')
+savefig(f'P:/UGIS/understandinggis/week4/out/4.png', bbox_inches='tight')
 print("done! ;]")
