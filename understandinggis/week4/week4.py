@@ -47,7 +47,7 @@ from math import sqrt
 from shapely.geometry import LineString
 from geopandas import read_file, GeoSeries
 from matplotlib_scalebar.scalebar import ScaleBar
-from matplotlib.pyplot import subplots, savefig, subplots_adjust
+from matplotlib.pyplot import subplots, savefig, subplots_adjust, close
 
 
 #from shapely.geometry import LineString
@@ -261,7 +261,7 @@ print(f"original length: {original_length:.2f}km/n") # dividing by 1000 for kilo
         #making the resultant list of coords into a line
 after_line = LineString(simplified_nodes)
 print(f"simplified node count: {simplified_nodes}")
-print(f"simplified length: {simplified_length:.2f}km/n")
+print(f"simplified length: {after_line:.2f}km/n")
 
 # using the .length function to calculate the overall length if we were to connect the dots between all the coords!
 
@@ -377,7 +377,8 @@ for my_ax in my_axs:
 
 	# add scalebar
 	my_ax.add_artist(ScaleBar(dx=1, units="m", location="lower right"))
+    
 
 # save the result
-savefig(f'P:/UGIS/understandinggis/week4/out/4.png', bbox_inches='tight')
+savefig(f"P:/UGIS/understandinggis/week4/out/4.png", bbox_inches='tight')
 print("done! ;]")
