@@ -19,11 +19,11 @@ destination = compute_offset(origin, 1011, 123) # moving 1011m in a direction of
 print("CORRECT!!:D" if (int(destination[0]), int(destination[1])) == (345127, 457636) else f"INCORRECT!! Error: {(int(destination[0])-345127, int(destination[1])-457636)}")
 #prints my output as right or wrong??
 
-world = read_file("P:/UGIS/data/natural-earth/ne_10m_admin_0_countries.shp")
+world = read_file("../../data/natural-earth/ne_10m_admin_0_countries.shp")
 
 iceland = world.loc[(world.ISO_A3 == 'ISL')]
 
-land_cover = read_file("P:/UGIS/data/iceland/gis_osm_natural_a_free_1.shp")
+land_cover = read_file("../../data/iceland/gis_osm_natural_a_free_1.shp")
 
 ice = land_cover.loc[land_cover.fclass == 'glacier']
 # locate extract and assign all rows wth name 'glacier' to ice variable! WOO!
@@ -33,3 +33,14 @@ ice = land_cover.loc[land_cover.fclass == 'glacier']
 mix, miny, maxx, maxy = iceland.total_bounds
 print(ice.total_bounds)
 
+# use WGS84 as our ellipsoid model - set geographical proj string and ellipsoid (SAME as each other!)
+geo_string = "+proj=longlat +datum=WGS84 +nodefs"
+g = Geod(ellps='WGS84')
+
+#define CRS we will be comparing - USE three!
+# store projections as 'proj' strings in a list of dictionaries: creating list of dictionaries for projected CRS' to eval distortion:
+projections = [
+    {'name': "Web Mercator", 'description':"Global Conformal", 'proj': "+proj=merc +a=6378137 +b=6378137 +lat_ts=0 +lon_0=0 +x_0=0 +y_0=0 +k=1 +units=m +nadgrids=@null +wktext +no_defs +type=crs"},
+    {'name': "Eckert IV", 'description': "Global Equal Area", 'proj': "+proj=eck4 +lon_0=0 +x_0=0 +y_0=0 +datum=WGS84 +units=m +no_defs +type=crs"},
+    {'name':"matts_cool_projection", 'description':"Local Equal Area", 'proj':"+proj=aea +lon_0=-18.984375 +lat_1=63.0156554 +lat_2=67.3224751 +lat_0=65.1690652 +datum=WGS84 +units=m +no_defs"}
+    ]
