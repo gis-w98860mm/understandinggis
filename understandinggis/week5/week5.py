@@ -1,5 +1,8 @@
 #importing the trigonometry function
 from math import sin, cos, tan, radians 
+from geopandas import read_file
+from pyproj import Geod
+
 
 # we are computing the point offset (change in x and y from one point to another - using triangles and trig)
 def compute_offset(origin, distance, direction):
@@ -7,8 +10,26 @@ def compute_offset(origin, distance, direction):
     offset_x = origin[0] + cos(radians(direction)) * distance 
     offset_y = origin[1] + sin(radians(direction)) * distance
     return (offset_x, offset_y)
+# we are using radians here - origin[0] is first in origin list BELOW 
+# calculate using SOHCAHTOA!!
+
     
 origin = (345678, 456789)
 destination = compute_offset(origin, 1011, 123) # moving 1011m in a direction of 123 degrees
 print("CORRECT!!:D" if (int(destination[0]), int(destination[1])) == (345127, 457636) else f"INCORRECT!! Error: {(int(destination[0])-345127, int(destination[1])-457636)}")
-#prints my output
+#prints my output as right or wrong??
+
+world = read_file("P:/UGIS/data/natural-earth/ne_10m_admin_0_countries.shp")
+
+iceland = world.loc[(world.ISO_A3 == 'ISL')]
+
+land_cover = read_file("P:/UGIS/data/iceland/gis_osm_natural_a_free_1.shp")
+
+ice = land_cover.loc[land_cover.fclass == 'glacier']
+# locate extract and assign all rows wth name 'glacier' to ice variable! WOO!
+
+#extracting the bounds of iceland- use '.total_bounds' property of iceland geodataframe
+#the below snippet uses variable expansion to extract the total boundary into 4 sep variables!
+mix, miny, maxx, maxy = iceland.total_bounds
+print(ice.total_bounds)
+
