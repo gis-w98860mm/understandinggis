@@ -44,3 +44,13 @@ projections = [
     {'name': "Eckert IV", 'description': "Global Equal Area", 'proj': "+proj=eck4 +lon_0=0 +x_0=0 +y_0=0 +datum=WGS84 +units=m +no_defs +type=crs"},
     {'name':"matts_cool_projection", 'description':"Local Equal Area", 'proj':"+proj=aea +lon_0=-18.984375 +lat_1=63.0156554 +lat_2=67.3224751 +lat_0=65.1690652 +datum=WGS84 +units=m +no_defs"}
     ]
+
+#calculating distortion for each projection!
+#pseudocode is:
+    # build a pyproj transformer
+    # for each of 1k random circles:
+        #calc areal + shape distortion indices
+        # loop 1k time
+        # calc distance distortion indices
+        #calc final area, shape and distance distortion vals
+# LOOP THROUGH LIST OF DICTIONARIES!!
