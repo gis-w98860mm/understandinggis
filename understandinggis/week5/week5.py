@@ -1,7 +1,7 @@
 #importing the trigonometry function
 from math import sin, cos, tan, radians 
 from geopandas import read_file
-from pyproj import Geod
+from pyproj import Geod, Transformer, CRS
 
 
 # we are computing the point offset (change in x and y from one point to another - using triangles and trig)
@@ -53,4 +53,11 @@ projections = [
         # loop 1k time
         # calc distance distortion indices
         #calc final area, shape and distance distortion vals
-# LOOP THROUGH LIST OF DICTIONARIES!!
+# LOOP THROUGH LIST OF DICTIONARIES!! (each CRS) - this assigns a counter (ax_num) to the dictionaries (CRS)
+for ax_num, projection in enumerate(projections):
+    print(ax_num)
+
+# initialise a Pyproj transformer to transform coords
+transformer = Transformer.from_crs(CRS.from_proj4(geo_string), CRS.from_proj4(projection['proj']), always_xy=True)
+# extracting the proj value from projection dictionary with projection ['proj']
+# this takes in two pyproj.CRS to define the transformation
