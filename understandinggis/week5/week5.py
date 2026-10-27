@@ -4,6 +4,8 @@ from geopandas import read_file
 from pyproj import Geod, Transformer, CRS
 from numpy.random import uniform
 from numpy import arange
+from shapely.geometry import Polygon
+
 
 # we are computing the point offset (change in x and y from one point to another - using triangles and trig)
 def compute_offset(origin, distance, direction):
@@ -26,6 +28,7 @@ def evaluate_distortion(g, transformer, minx, miny, maxx, maxy, minr, maxr, samp
  #   print(rs) - checking that we get a list of 1000 x's, y's and r's
 
 # asking for a list of numbers from 0-360 at intervals of 22.5 (Canters et al. (2005))
+# 360/ # of vertices will give us the angle we can use to divide the circle 
     forward_azimuths = arange(0, 360, 360 / vertices) # NOT constructed any circles yet! - this is prep...
 
 #create two lists
@@ -38,11 +41,27 @@ def evaluate_distortion(g, transformer, minx, miny, maxx, maxy, minr, maxr, samp
     area_indices = []
     shape_indices = []
     distance_indices = []
+  
+    
+    
 
-
-
-
-
+  
+    for x, y, r in zip(xs, ys, rs): 
+    # x, y and r are counters that refer to their corresponding lists - 'x', 'y', 'r' is keeping count
+    # you zip xs, ys and rs together - these are the lists with stuff in them!
+        print(x, y, r)
+    
+    lons, lats = g.fwd([x]*vertices, [y]*vertices, forward_azimuths, [r]*vertices)[:2]
+    # the we are mutliplying (making a repitition) for every value (coord or radius) within each list by 16 (16 times!) for every circle!!
+    # [:2] is list slicing - we extract only the first two elements - beginning ':' to 2nd index value - diff to normal sq bracket list
+    # we are passing a LIST in the argument (forward_azimuths), the rest are counter variables for their respective lists
+    # we can put the single value in a list '[]' to multiply it by the desired number (vertices)
+    
+    #bunch_of_fives = [5]*10
+    #print(bunch_of_fives)
+    
+    # ^ 'lons' and 'lats' above are ellipsoidal coordinates to project ^
+    
 
 origin = (345678, 456789)
 destination = compute_offset(origin, 1011, 123) # moving 1011m in a direction of 123 degrees
