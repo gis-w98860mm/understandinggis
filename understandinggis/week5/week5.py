@@ -2,7 +2,8 @@
 from math import sin, cos, tan, radians 
 from geopandas import read_file
 from pyproj import Geod, Transformer, CRS
-
+from numpy.random import uniform
+from numpy import arange
 
 # we are computing the point offset (change in x and y from one point to another - using triangles and trig)
 def compute_offset(origin, distance, direction):
@@ -13,7 +14,36 @@ def compute_offset(origin, distance, direction):
 # we are using radians here - origin[0] is first in origin list BELOW 
 # calculate using SOHCAHTOA!!
 
-    
+# NOW we calculate distortion
+#evaluate_distortion(g, transformer, minx, miny, maxx, maxy, 10000, 1000000, 1000)
+#where in tarnation has 16 come from?! Simple. we have set a default value of 16 for the vertices argument, so if we don't set a value for it in the future, python sets it to 16 for us!
+def evaluate_distortion(g, transformer, minx, miny, maxx, maxy, minr, maxr, sample_number=1000, vertices=16):
+    xs = uniform(low=minx, high = maxx, size=sample_number)
+    ys = uniform(low=miny, high = maxy, size=sample_number)
+    rs = uniform(low=minr, high = maxr, size=sample_number)
+
+#returns a list with length = size for long (x), lat(y), radius(r)
+ #   print(rs) - checking that we get a list of 1000 x's, y's and r's
+
+# asking for a list of numbers from 0-360 at intervals of 22.5 (Canters et al. (2005))
+    forward_azimuths = arange(0, 360, 360 / vertices) # NOT constructed any circles yet! - this is prep...
+
+#create two lists
+#    list_1 = [1, 2, 3, 4, 5]
+#    list_2 = ['A','B','C','D','E']
+
+# zip + extract using variable expansion
+#    [print(x, y) for x, y in zip(list_1, list_2)]
+
+    area_indices = []
+    shape_indices = []
+    distance_indices = []
+
+
+
+
+
+
 origin = (345678, 456789)
 destination = compute_offset(origin, 1011, 123) # moving 1011m in a direction of 123 degrees
 print("CORRECT!!:D" if (int(destination[0]), int(destination[1])) == (345127, 457636) else f"INCORRECT!! Error: {(int(destination[0])-345127, int(destination[1])-457636)}")
@@ -30,7 +60,7 @@ ice = land_cover.loc[land_cover.fclass == 'glacier']
 
 #extracting the bounds of iceland- use '.total_bounds' property of iceland geodataframe
 #the below snippet uses variable expansion to extract the total boundary into 4 sep variables!
-mix, miny, maxx, maxy = iceland.total_bounds
+minx, miny, maxx, maxy = iceland.total_bounds
 print(ice.total_bounds)
 
 # use WGS84 as our ellipsoid model - set geographical proj string and ellipsoid (SAME as each other!)
@@ -61,3 +91,5 @@ for ax_num, projection in enumerate(projections):
 transformer = Transformer.from_crs(CRS.from_proj4(geo_string), CRS.from_proj4(projection['proj']), always_xy=True)
 # extracting the proj value from projection dictionary with projection ['proj']
 # this takes in two pyproj.CRS to define the transformation
+
+evaluate_distortion(g, transformer, minx, miny, maxx, maxy, 10000, 1000000, 1000)
