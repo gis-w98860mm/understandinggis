@@ -49,7 +49,7 @@ def evaluate_distortion(g, transformer, minx, miny, maxx, maxy, minr, maxr, samp
     for x, y, r in zip(xs, ys, rs): 
     # x, y and r are counters that refer to their corresponding lists - 'x', 'y', 'r' is keeping count
     # you zip xs, ys and rs together - these are the lists with stuff in them!
-        print(x, y, r)
+      #  print(x, y, r) # prints 1000 random x, y, and r values
     
         lons, lats = g.fwd([x]*vertices, [y]*vertices, forward_azimuths, [r]*vertices)[:2]
         # the we are mutliplying (making a repitition) for every value (coord or radius) within each list by 16 (16 times!) for every circle!!
@@ -79,8 +79,8 @@ def evaluate_distortion(g, transformer, minx, miny, maxx, maxy, minr, maxr, samp
         # THEN, we are using the trig function from earlier to draw a circle using right-angled triangles around the centre point - radius is distance (or hypotenuse)
         #constructing a circle around projected point on plane, calc area |||| 'az' is a another loop variable that runs through the forward_azimuths list one at a time
         # for each compass direction (azimuth), compute_offset finds points that lie distance 'r' from centre in that direction
-        print(f"What does it mean if I print ellipsoidal area? {ellipsoidal_area}")
-        print(f"What does it mean if I print planar area? {planar_area}")
+       # print(f"What does it mean if I print ellipsoidal area? {ellipsoidal_area}")
+       # print(f"What does it mean if I print planar area? {planar_area}")
 
 
     # NOW we have a set of geodesic circles (ellipsoid circles distorted by the projection) and a set of planar circles (undistorted)
@@ -99,12 +99,49 @@ def evaluate_distortion(g, transformer, minx, miny, maxx, maxy, minr, maxr, samp
     
         shape_indices.append(sum(shape_distortion))
 
+        for _ in range(sample_number): # list of sample number - running through 1000 iterations
+            xs = uniform(minx, maxx)
+            ys = uniform(miny, maxy)
+            print(xs, ys)
+            
+      #  print(xs, ys) # prints 1000 random coordinates across a uniform distribution - equally as likely to appear across the range (minx - maxx, miny - maxy)
+            
+      # calculate the distance between the two locations across the ellipsoid using the g.inv - inverse vincenty equation!? NOOOOO - g.line_length we will use!
+      # what the HELL?! what's the difference?? Simple. does not return a forward and backward azimuth (not necessary for us here) 
+      # it takes the coordinates as two arrays (one of x coords, one of y coords) - CONVENIENT - already have xs and xy coords!
+            ellipsoidal_distance = g.line_lengths(xs, ys)
+        
+        print(ellipsoidal_distance)
+
+
+
+
+
+
+
+
     print(f"This is the length of the area indices list: {len(area_indices)}")
     print(f"This is the length of the shape indices list: {len(shape_indices)}")    
-    # FINAL STEP...turn the lists of indexes into a single value for the map - MOVE OUT OF FOR LOOP - stay in definition
-
-
-
+    # FINAL STEP...turn the lists of indexes into a single value for the map - MOVE OUT OF 'FOR' LOOP - stay in function definition
+    # another equation ._. (Huck, 2025)
+    Ea = 1 / sample_number * sum(area_indices) # finding the mean by calculating the reciprocal of the sample size multiplied by the sum of all 1000 area and shape indices
+    Es = 1/ sample_number * sum(shape_indices) # you can ALSO hrase it as Ea = sum(area_indices) / sample size
+   # Ep = 
+    print(f"This is the area distortion (Ea) value: {Ea}")
+    print(f"This is the shape distortion (Es) value: {Es}")
+    
+        
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
 origin = (345678, 456789)
 destination = compute_offset(origin, 1011, 123) # moving 1011m in a direction of 123 degrees
 print("CORRECT!!:D" if (int(destination[0]), int(destination[1])) == (345127, 457636) else f"INCORRECT!! Error: {(int(destination[0])-345127, int(destination[1])-457636)}")
