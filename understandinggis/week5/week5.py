@@ -60,8 +60,27 @@ def evaluate_distortion(g, transformer, minx, miny, maxx, maxy, minr, maxr, samp
     #bunch_of_fives = [5]*10
     #print(bunch_of_fives)
     
-    # ^ 'lons' and 'lats' above are ellipsoidal coordinates to project ^
+    # ^ 'lons' and 'lats' above are ellipsoidal coordinates to project ^ - project the result, calculating area of circles and append to a list
+    e_coords = [ transformer.transform(lon, lat, direction='FORWARD') for lon, lat in zip(lons, lats) ]
     
+    #the '.append' property is not necessary here, as we are building into a list with list comprehension ^
+    
+    #calculate the area of resulting circle
+    ellipsoidal_area = Polygon(e_coords).area
+
+    #NOW - construct area for circles constructed on projection plane - transform x and y coordinate (ctre of circle)
+    #calculate the 16pts around circle edge using compute_offset function earlier - IN a list comprehension!!
+    
+    #trsf ctre point to projected CRS
+    centre_x, centre_y = transformer.transform(x, y, direction='FORWARD')
+    
+    planar_area = Polygon([compute_offset((centre_x, centre_y), r, az) for az in forward_azimuths]).area
+    # what the HEYLL is going on here?! Simple. Polygon() class generates a polygon object for what you put inside it
+    # THEN, we are using the trig function from earlier to draw a circle using right-angled triangles around the centre point - radius is distance (or hypotenuse)
+    #constructing a circle around projected point on plane, calc area |||| 'az' is a another loop variable that runs through the forward_azimuths list one at a time
+    # for each compass direction (azimuth), comoute_offset finds points that lie distance 'r' from centre in that direction
+
+
 
 origin = (345678, 456789)
 destination = compute_offset(origin, 1011, 123) # moving 1011m in a direction of 123 degrees
