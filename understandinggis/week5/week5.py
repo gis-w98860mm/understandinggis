@@ -1,5 +1,5 @@
 #importing the trigonometry function
-from math import sin, cos, tan, radians 
+from math import sin, cos, tan, radians, hypot
 from geopandas import read_file
 from pyproj import Geod, Transformer, CRS
 from numpy.random import uniform
@@ -19,7 +19,7 @@ def compute_offset(origin, distance, direction):
 # NOW we calculate distortion
 #evaluate_distortion(g, transformer, minx, miny, maxx, maxy, 10000, 1000000, 1000)
 #where in tarnation has 16 come from?! Simple. we have set a default value of 16 for the vertices argument, so if we don't set a value for it in the future, python sets it to 16 for us!
-def evaluate_distortion(g, transformer, minx, miny, maxx, maxy, minr, maxr, sample_number=1000, vertices=16):
+def evaluate_distortion(g, transformer, minx, miny, maxx, maxy, minr, maxr, sample_number, vertices=16):
     xs = uniform(low=minx, high = maxx, size=sample_number)
     ys = uniform(low=miny, high = maxy, size=sample_number)
     rs = uniform(low=minr, high = maxr, size=sample_number)
@@ -51,34 +51,57 @@ def evaluate_distortion(g, transformer, minx, miny, maxx, maxy, minr, maxr, samp
     # you zip xs, ys and rs together - these are the lists with stuff in them!
         print(x, y, r)
     
-    lons, lats = g.fwd([x]*vertices, [y]*vertices, forward_azimuths, [r]*vertices)[:2]
-    # the we are mutliplying (making a repitition) for every value (coord or radius) within each list by 16 (16 times!) for every circle!!
-    # [:2] is list slicing - we extract only the first two elements - beginning ':' to 2nd index value - diff to normal sq bracket list
-    # we are passing a LIST in the argument (forward_azimuths), the rest are counter variables for their respective lists
-    # we can put the single value in a list '[]' to multiply it by the desired number (vertices)
+        lons, lats = g.fwd([x]*vertices, [y]*vertices, forward_azimuths, [r]*vertices)[:2]
+        # the we are mutliplying (making a repitition) for every value (coord or radius) within each list by 16 (16 times!) for every circle!!
+        # [:2] is list slicing - we extract only the first two elements - beginning ':' to 2nd index value - diff to normal sq bracket list
+        # we are passing a LIST in the argument (forward_azimuths), the rest are counter variables for their respective lists
+        # we can put the single value in a list '[]' to multiply it by the desired number (vertices)
+        
+        #bunch_of_fives = [5]*10
+        #print(bunch_of_fives)
+        
+        # ^ 'lons' and 'lats' above are ellipsoidal coordinates to project ^ - project the result, calculating area of circles and append to a list
+        e_coords = [ transformer.transform(lon, lat, direction='FORWARD') for lon, lat in zip(lons, lats) ]
+        
+        #the '.append' property is not necessary here, as we are building into a list with list comprehension ^
+        
+        #calculate the area of resulting circle
+        ellipsoidal_area = Polygon(e_coords).area
     
-    #bunch_of_fives = [5]*10
-    #print(bunch_of_fives)
-    
-    # ^ 'lons' and 'lats' above are ellipsoidal coordinates to project ^ - project the result, calculating area of circles and append to a list
-    e_coords = [ transformer.transform(lon, lat, direction='FORWARD') for lon, lat in zip(lons, lats) ]
-    
-    #the '.append' property is not necessary here, as we are building into a list with list comprehension ^
-    
-    #calculate the area of resulting circle
-    ellipsoidal_area = Polygon(e_coords).area
+        #NOW - construct area for circles constructed on projection plane - transform x and y coordinate (ctre of circle)
+        #calculate the 16pts around circle edge using compute_offset function earlier - IN a list comprehension!!
+        
+        #trsf ctre point to projected CRS
+        centre_x, centre_y = transformer.transform(x, y, direction='FORWARD')
+        
+        planar_area = Polygon([compute_offset((centre_x, centre_y), r, az) for az in forward_azimuths]).area
+        # what the HEYLL is going on here?! Simple. Polygon() class generates a polygon object for what you put inside it
+        # THEN, we are using the trig function from earlier to draw a circle using right-angled triangles around the centre point - radius is distance (or hypotenuse)
+        #constructing a circle around projected point on plane, calc area |||| 'az' is a another loop variable that runs through the forward_azimuths list one at a time
+        # for each compass direction (azimuth), compute_offset finds points that lie distance 'r' from centre in that direction
+        print(f"What does it mean if I print ellipsoidal area? {ellipsoidal_area}")
+        print(f"What does it mean if I print planar area? {planar_area}")
 
-    #NOW - construct area for circles constructed on projection plane - transform x and y coordinate (ctre of circle)
-    #calculate the 16pts around circle edge using compute_offset function earlier - IN a list comprehension!!
+
+    # NOW we have a set of geodesic circles (ellipsoid circles distorted by the projection) and a set of planar circles (undistorted)
+    # comparisons can be drawn for diffs in shape and area caused by projection - Hardy's projection example (Huck)
+    # abs() is a built-in function for the absolute value (distance away from zero regardless of positivity or negativity)
+    #abs(-5)
+    #print(abs(-5))
+        area_indices.append(abs(ellipsoidal_area - planar_area) / abs(ellipsoidal_area + planar_area))
+    #WOOO we did it! :D now we want to calculate the same for shape distortion
     
-    #trsf ctre point to projected CRS
-    centre_x, centre_y = transformer.transform(x, y, direction='FORWARD')
+    #calc radial distances from centre to each of the 16 pts on circle
+        ellipsoidal_radial_distances = [ hypot(centre_x - ex, centre_y - ey) for ex, ey in e_coords ]
+    #get absolute proportional difference between expected and actual radial distance for each 'spoke' - distance from centre to 1 of 16 pts on edge
+        shape_distortion = [abs((1 / vertices) - (d / sum(ellipsoidal_radial_distances))) for d in ellipsoidal_radial_distances]
+    #[abs((1 / vertices))] = absolute value for 1/16 for perfect circle - EXPECTED length
     
-    planar_area = Polygon([compute_offset((centre_x, centre_y), r, az) for az in forward_azimuths]).area
-    # what the HEYLL is going on here?! Simple. Polygon() class generates a polygon object for what you put inside it
-    # THEN, we are using the trig function from earlier to draw a circle using right-angled triangles around the centre point - radius is distance (or hypotenuse)
-    #constructing a circle around projected point on plane, calc area |||| 'az' is a another loop variable that runs through the forward_azimuths list one at a time
-    # for each compass direction (azimuth), comoute_offset finds points that lie distance 'r' from centre in that direction
+        shape_indices.append(sum(shape_distortion))
+
+    print(f"This is the length of the area indices list: {len(area_indices)}")
+    print(f"This is the length of the shape indices list: {len(shape_indices)}")    
+    # FINAL STEP...turn the lists of indexes into a single value for the map - MOVE OUT OF FOR LOOP - stay in definition
 
 
 
