@@ -1,5 +1,5 @@
 #importing the trigonometry function
-from math import sin, cos, tan, radians, hypot
+from math import sin, cos, tan, radians, hypot, sqrt
 from geopandas import read_file
 from pyproj import Geod, Transformer, CRS
 from numpy.random import uniform
@@ -99,10 +99,11 @@ def evaluate_distortion(g, transformer, minx, miny, maxx, maxy, minr, maxr, samp
     
         shape_indices.append(sum(shape_distortion))
 
-        for _ in range(sample_number): # list of sample number - running through 1000 iterations
-            xs = uniform(minx, maxx)
-            ys = uniform(miny, maxy)
-            print(xs, ys)
+        for _ in range(sample_number): # list of sample number - running through 1000 iterations - you MUST state the lowest an highest values!!
+        # we use size 2 to acquire two random coordinates, so a distance can be located between each pairing
+            xs = uniform(low=minx, high=maxx, size = 2)
+            ys = uniform(low=miny, high=maxy, size = 2)
+            #print(xs, ys)
             
       #  print(xs, ys) # prints 1000 random coordinates across a uniform distribution - equally as likely to appear across the range (minx - maxx, miny - maxy)
             
@@ -110,9 +111,20 @@ def evaluate_distortion(g, transformer, minx, miny, maxx, maxy, minr, maxr, samp
       # what the HELL?! what's the difference?? Simple. does not return a forward and backward azimuth (not necessary for us here) 
       # it takes the coordinates as two arrays (one of x coords, one of y coords) - CONVENIENT - already have xs and xy coords!
             ellipsoidal_distance = g.line_lengths(xs, ys)
-        
-        print(ellipsoidal_distance)
-
+            
+            print(ellipsoidal_distance)
+            
+            # transform random coordinates to projected CRS
+           
+            origin = transformer.transform(xs[0], ys[0], direction='FORWARD')
+            destination = transformer.transform(xs[1], ys[1], direction='FORWARD')
+            
+            adj = xs[1] - xs[0]
+            opp = ys[1] - ys[0]
+            
+            #direction = arctan(opp / adj) - I don't think it's trigonometry?
+            
+            planar_distance = hypot(adj, opp)
 
 
 
