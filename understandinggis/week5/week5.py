@@ -4,11 +4,11 @@ from geopandas import read_file
 from pyproj import Geod, Transformer, CRS
 from numpy.random import uniform
 from numpy import arange
-from shapely.geometry import Polygon
+from shapely.geometry import Polygon 
 from matplotlib.patches import Patch
 from matplotlib.pyplot import subplots, savefig
 from matplotlib_scalebar.scalebar import ScaleBar
-
+from shapely import intersection, union
 
 # we are computing the point offset (change in x and y from one point to another - using triangles and trig)
 def compute_offset(origin, distance, direction):
@@ -43,11 +43,38 @@ def make_bounds_square(ax):
         buffer = (ax_height - ax_width) / 2
         ax.set_xlim((ax_bounds_x[0] - buffer, ax_bounds_x[1] + buffer))
 
-
-
-
-
-
+def alternative_areal_distortion(g, transformer, minx, miny, maxx, maxy, minr, maxr, sample_number=1000, vertices=16):
+    #alternative method presented by Gosling and Symeonakis (2020)
+    
+    #calculating the required number of random locations:
+    xs = uniform(low=minx, high=maxx, size=sample_number)
+    ys = uniform(low=miny, high=maxy, size=sample_number)
+    rs = uniform(low=minr, high=maxr, size=sample_number)
+    
+    # asking for a list of numbers from 0-360 at intervals of 22.5 (Canters et al. (2005))
+    # 360/ # of vertices will give us the angle we can use to divide the circle 
+    forward_azimuths = arange(0, 360, 360 / vertices) # NOT constructed any circles yet! - this is prep...
+    
+    # loop through points
+    area_indices = []
+    for x, y, r in zip(xs, ys, rs):
+        
+        # construct a circle around a centre point on ellipsoid
+        lons, lats = g.fwd([x]*vertices,[y]*vertices, forward_azimuths, [r]*vertices)[:2]
+        
+        # get area of the circle you have outputted
+        ellipsoidal_circle = Polygon([transformer.transform(lon, lat, direction='FORWARD') for lon, lat in zip(lons, lats)])
+        
+        # transform ctre point to projected CRS
+        centre_x, centre_y = transformer.transform(x, y, direction='FORWARD')
+        
+        # construct a circle around projected point on a plane, calc area
+        planar_circle = Polygon([compute_offset((centre_x, centre_y), r, az) for az in forward_azimuths])
+        
+        # calculate IoU (area of intersection / area of union)
+        area_indices.append(1 - ellipsoidal_circle.intersection(planar_circle).area / ellipsoidal_circle.union(planar_circle).area)
+    
+    
 # NOW we calculate distortion
 #evaluate_distortion(g, transformer, minx, miny, maxx, maxy, 10000, 1000000, 1000)
 #where in tarnation has 16 come from?! Simple. we have set a default value of 16 for the vertices argument, so if we don't set a value for it in the future, python sets it to 16 for us!
