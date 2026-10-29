@@ -10,9 +10,10 @@ from shapely.geometry import Polygon
 # we are computing the point offset (change in x and y from one point to another - using triangles and trig)
 def compute_offset(origin, distance, direction):
     # calculating the adj (x) and the opp (y)
-    offset_x = origin[0] + cos(radians(direction)) * distance 
-    offset_y = origin[1] + sin(radians(direction)) * distance
-    return (offset_x, offset_y)
+    x2 = origin[0] + cos(radians(direction)) * distance
+    y2 = origin[1] + sin(radians(direction)) * distance
+    return (x2, y2)
+    
 # we are using radians here - origin[0] is first in origin list BELOW 
 # calculate using SOHCAHTOA!!
 
@@ -20,9 +21,10 @@ def compute_offset(origin, distance, direction):
 #evaluate_distortion(g, transformer, minx, miny, maxx, maxy, 10000, 1000000, 1000)
 #where in tarnation has 16 come from?! Simple. we have set a default value of 16 for the vertices argument, so if we don't set a value for it in the future, python sets it to 16 for us!
 def evaluate_distortion(g, transformer, minx, miny, maxx, maxy, minr, maxr, sample_number, vertices=16):
-    xs = uniform(low=minx, high = maxx, size=sample_number)
-    ys = uniform(low=miny, high = maxy, size=sample_number)
-    rs = uniform(low=minr, high = maxr, size=sample_number)
+    xs = uniform(low=minx, high=maxx, size=sample_number)
+    ys = uniform(low=miny, high=maxy, size=sample_number)
+    rs = uniform(low=minr, high=maxr, size=sample_number)
+
 
 #returns a list with length = size for long (x), lat(y), radius(r)
  #   print(rs) - checking that we get a list of 1000 x's, y's and r's
@@ -70,7 +72,7 @@ def evaluate_distortion(g, transformer, minx, miny, maxx, maxy, minr, maxr, samp
         #trsf ctre point to projected CRS
         centre_x, centre_y = transformer.transform(x, y, direction='FORWARD')
         
-        planar_area = Polygon([compute_offset((centre_x, centre_y), r, az) for az in forward_azimuths]).area
+        planar_area = Polygon([ compute_offset((centre_x, centre_y), r, az) for az in forward_azimuths ]).area
         # what the HEYLL is going on here?! Simple. Polygon() class generates a polygon object for what you put inside it
         # THEN, we are using the trig function from earlier to draw a circle using right-angled triangles around the centre point - radius is distance (or hypotenuse)
         #constructing a circle around projected point on plane, calc area |||| 'az' is a another loop variable that runs through the forward_azimuths list one at a time
@@ -93,20 +95,27 @@ def evaluate_distortion(g, transformer, minx, miny, maxx, maxy, minr, maxr, samp
         shape_distortion = [abs((1 / vertices) - (d / sum(ellipsoidal_radial_distances))) for d in ellipsoidal_radial_distances]
     #[abs((1 / vertices))] = absolute value for 1/16 for perfect circle - EXPECTED length
     
+        
         shape_indices.append(sum(shape_distortion))
-
-        for _ in range(sample_number): # list of sample number - running through 1000 iterations - you MUST state the lowest an highest values!!
+        
+    
+    
+    Ea = 1 / sample_number * sum(area_indices) # finding the mean by calculating the reciprocal of the sample size multiplied by the sum of all 1000 area and shape indices
+    Es = 1/ sample_number * sum(shape_indices)
+        
+    for _ in range(sample_number): # list of sample number - running through 1000 iterations - you MUST state the lowest an highest values!!
         # we use size 2 to acquire two random coordinates, so a distance can be located between each pairing
             xs = uniform(low=minx, high=maxx, size = 2)
             ys = uniform(low=miny, high=maxy, size = 2)
             # print(xs, ys)
             
+        
       #  print(xs, ys) # prints 1000 random coordinates across a uniform distribution - equally as likely to appear across the range (minx - maxx, miny - maxy)
             
       # calculate the distance between the two locations across the ellipsoid using the g.inv - inverse vincenty equation!? NOOOOO - g.line_length we will use!
       # what the HELL?! what's the difference?? Simple. does not return a forward and backward azimuth (not necessary for us here) 
       # it takes the coordinates as two arrays (one of x coords, one of y coords) - CONVENIENT - already have xs and xy coords!
-            ellipsoidal_distance = g.line_lengths(xs, ys)
+            ellipsoidal_distance = g.line_length(xs, ys)
             
             #print(ellipsoidal_distance)
             
@@ -123,27 +132,24 @@ def evaluate_distortion(g, transformer, minx, miny, maxx, maxy, minr, maxr, samp
             #hypot(has sqrt built into the function, your adj and opp are your arguments)
             planar_distance = hypot(origin[0] - destination[0], origin[1] - destination[1])
            # print(planar_distance)
-            distance_indices.append(sum([abs(ellipsoidal_distance - planar_distance) / abs(ellipsoidal_distance + planar_distance)]))
-            # the run time is already 15secs, reducing the amount of lines we have to use for our code will help with efficiency here
+            distance_indices.append(abs(ellipsoidal_distance - planar_distance) / abs (ellipsoidal_distance + planar_distance))           # the run time is already 15secs, reducing the amount of lines we have to use for our code will help with efficiency here
 
 
-    print(f"This is the length of the area indices list: {len(area_indices)}")
-    print(f"This is the length of the shape indices list: {len(shape_indices)}")    
-    print(f"This is the length of the distance indices list: {len(distance_indices)}")    
+    #print(f"This is the length of the area indices list: {len(area_indices)}")
+    #print(f"This is the length of the shape indices list: {len(shape_indices)}")    
+    #print(f"This is the length of the distance indices list: {len(distance_indices)}")    
     # FINAL STEP...turn the lists of indexes into a single value for the map - MOVE OUT OF 'FOR' LOOP - stay in function definition
     # another equation ._. (Huck, 2025)
-    Ea = 1 / sample_number * sum(area_indices) # finding the mean by calculating the reciprocal of the sample size multiplied by the sum of all 1000 area and shape indices
-    Es = 1/ sample_number * sum(shape_indices) # you can ALSO hrase it as Ea = sum(area_indices) / sample size
-    Ep = 1/ sample_number * sum(distance_indices)
-    print(f"This is the area distortion (Ea) value: {Ea}")
-    print(f"This is the shape distortion (Es) value: {Es}")
-    print(f"This is the distance distortion (Ep) value: {Ep}")
+    # you can ALSO hrase it as Ea = sum(area_indices) / sample size
+    Ep = 1 / sample_number * sum(distance_indices)
+    #print(f"This is the area distortion (Ea) value: {Ea}")
+    #print(f"This is the shape distortion (Es) value: {Es}")
+    #print(f"This is the distance distortion (Ep) value: {Ep}")
         
     
     return Ep, Es, Ea
     
-    
-    
+
     
     
     
@@ -176,10 +182,10 @@ g = Geod(ellps='WGS84')
 #define CRS we will be comparing - USE three!
 # store projections as 'proj' strings in a list of dictionaries: creating list of dictionaries for projected CRS' to eval distortion:
 projections = [
-    {'name': "Web Mercator", 'description':"Global Conformal", 'proj': "+proj=merc +a=6378137 +b=6378137 +lat_ts=0 +lon_0=0 +x_0=0 +y_0=0 +k=1 +units=m +nadgrids=@null +wktext +no_defs +type=crs"},
-    {'name': "Eckert IV", 'description': "Global Equal Area", 'proj': "+proj=eck4 +lon_0=0 +x_0=0 +y_0=0 +datum=WGS84 +units=m +no_defs +type=crs"},
-    {'name':"matts_cool_projection", 'description':"Local Equal Area", 'proj':"+proj=aea +lon_0=-18.984375 +lat_1=63.0156554 +lat_2=67.3224751 +lat_0=65.1690652 +datum=WGS84 +units=m +no_defs"}
-    ]
+    {'name':"Web Mercator", 'description':"Global Conformal",   'proj':"+proj=merc +a=6378137 +b=6378137 +lat_ts=0.0 +lon_0=0.0 +x_0=0.0 +y_0=0 +k=1.0 +units=m +nadgrids=@null +wktext  +no_defs"},
+    {'name':"Eckert IV",    'description':"Global Equal Area",  'proj':"+proj=eck4 +lon_0=0 +x_0=0 +y_0=0 +datum=WGS84 +units=m +no_defs"},
+    {'name':"Albers Conic", 'description':"Local Equal Area",   'proj':"+proj=aea +lon_0=-18.8964844 +lat_1=63.5404797 +lat_2=66.3620426 +lat_0=64.9512612 +datum=WGS84 +units=m +no_defs"}
+]
 
 #calculating distortion for each projection!
 #pseudocode is:
@@ -194,8 +200,20 @@ for ax_num, projection in enumerate(projections):
     print(ax_num)
 
 # initialise a Pyproj transformer to transform coords
-transformer = Transformer.from_crs(CRS.from_proj4(geo_string), CRS.from_proj4(projection['proj']), always_xy=True)
+    transformer = Transformer.from_crs(CRS.from_proj4(geo_string), CRS.from_proj4(projection['proj']), always_xy=True)
 # extracting the proj value from projection dictionary with projection ['proj']
 # this takes in two pyproj.CRS to define the transformation
 
-Ep, Es, Ea = evaluate_distortion(g, transformer, minx, miny, maxx, maxy, 10000, 1000000, 1000)
+    Ep, Es, Ea = evaluate_distortion(g, transformer, minx, miny, maxx, maxy, 10000, 1000000, 1000)
+
+#------------------------------ICE AREA CALCS----------------------------------------------------------
+
+    ice_area_km2 = ice.to_crs(projection['proj']).geometry.area.sum() / 1000000 # divide by 1mil for km2
+
+    print(f"\n{projection['name']} ({projection['description']})")
+    print(f"\t{'Distance distortion (Ep):':<26}{Ep:.9f}")
+    print(f"\t{'Shape distortion (Es):':<26}{Es:.6f}")
+    print(f"\t{'Area distortion (Ea):':<26}{Ea:.6f}")
+    print(f"\t{'GS Area distortion (Ea):':<26}{Ea:.6f}")
+    print(f"\t{'Ice Area:':<26}{ice_area_km2:,.0f} km sq.")
+
