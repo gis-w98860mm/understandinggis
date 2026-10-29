@@ -187,118 +187,120 @@ def evaluate_distortion(g, transformer, minx, miny, maxx, maxy, minr, maxr, samp
     
     
     
-origin = (345678, 456789)
-destination = compute_offset(origin, 1011, 123) # moving 1011m in a direction of 123 degrees
-print("CORRECT!!:D" if (int(destination[0]), int(destination[1])) == (345127, 457636) else f"INCORRECT!! Error: {(int(destination[0])-345127, int(destination[1])-457636)}")
+#origin = (345678, 456789)
+#destination = compute_offset(origin, 1011, 123) # moving 1011m in a direction of 123 degrees
+#print("CORRECT!!:D" if (int(destination[0]), int(destination[1])) == (345127, 457636) else f"INCORRECT!! Error: {(int(destination[0])-345127, int(destination[1])-457636)}")
 #prints my output as right or wrong??
 
-world = read_file("../../data/natural-earth/ne_10m_admin_0_countries.shp")
+if __name__ =="__main__":
 
-iceland = world.loc[(world.ISO_A3 == 'ISL')]
+    world = read_file("../../data/natural-earth/ne_10m_admin_0_countries.shp")
 
-land_cover = read_file("../../data/iceland/gis_osm_natural_a_free_1.shp")
+    iceland = world.loc[(world.ISO_A3 == 'ISL')]
 
-ice = land_cover.loc[land_cover.fclass == 'glacier']
-# locate extract and assign all rows wth name 'glacier' to ice variable! WOO!
+    land_cover = read_file("../../data/iceland/gis_osm_natural_a_free_1.shp")
 
-#extracting the bounds of iceland- use '.total_bounds' property of iceland geodataframe
-#the below snippet uses variable expansion to extract the total boundary into 4 sep variables!
-minx, miny, maxx, maxy = iceland.total_bounds
-print(ice.total_bounds)
+    ice = land_cover.loc[land_cover.fclass == 'glacier']
+    # locate extract and assign all rows wth name 'glacier' to ice variable! WOO!
 
-# use WGS84 as our ellipsoid model - set geographical proj string and ellipsoid (SAME as each other!)
-geo_string = "+proj=longlat +datum=WGS84 +nodefs"
-g = Geod(ellps='WGS84')
+    #extracting the bounds of iceland- use '.total_bounds' property of iceland geodataframe
+    #the below snippet uses variable expansion to extract the total boundary into 4 sep variables!
+    minx, miny, maxx, maxy = iceland.total_bounds
+    print(ice.total_bounds)
 
-#define CRS we will be comparing - USE three!
-# store projections as 'proj' strings in a list of dictionaries: creating list of dictionaries for projected CRS' to eval distortion:
-projections = [
-    {'name':"Web Mercator", 'description':"Global Conformal",   'proj':"+proj=merc +a=6378137 +b=6378137 +lat_ts=0.0 +lon_0=0.0 +x_0=0.0 +y_0=0 +k=1.0 +units=m +nadgrids=@null +wktext  +no_defs"},
-    {'name':"Eckert IV",    'description':"Global Equal Area",  'proj':"+proj=eck4 +lon_0=0 +x_0=0 +y_0=0 +datum=WGS84 +units=m +no_defs"},
-    {'name':"Albers Conic", 'description':"Local Equal Area",   'proj':"+proj=aea +lon_0=-18.8964844 +lat_1=63.5404797 +lat_2=66.3620426 +lat_0=64.9512612 +datum=WGS84 +units=m +no_defs"}
-]
+    # use WGS84 as our ellipsoid model - set geographical proj string and ellipsoid (SAME as each other!)
+    geo_string = "+proj=longlat +datum=WGS84 +nodefs"
+    g = Geod(ellps='WGS84')
 
-# create a 2x2 figure
-fig, my_axs = subplots(2, 2, figsize=(10, 10), constrained_layout=True)
-fig.suptitle('How much Ice is in Iceland?\n', fontsize=20)
-text = ""
+    #define CRS we will be comparing - USE three!
+    # store projections as 'proj' strings in a list of dictionaries: creating list of dictionaries for projected CRS' to eval distortion:
+    projections = [
+        {'name':"Web Mercator", 'description':"Global Conformal",   'proj':"+proj=merc +a=6378137 +b=6378137 +lat_ts=0.0 +lon_0=0.0 +x_0=0.0 +y_0=0 +k=1.0 +units=m +nadgrids=@null +wktext  +no_defs"},
+        {'name':"Eckert IV",    'description':"Global Equal Area",  'proj':"+proj=eck4 +lon_0=0 +x_0=0 +y_0=0 +datum=WGS84 +units=m +no_defs"},
+        {'name':"Albers Conic", 'description':"Local Equal Area",   'proj':"+proj=aea +lon_0=-18.8964844 +lat_1=63.5404797 +lat_2=66.3620426 +lat_0=64.9512612 +datum=WGS84 +units=m +no_defs"}
+        ]
+
+    # create a 2x2 figure
+    fig, my_axs = subplots(2, 2, figsize=(10, 10), constrained_layout=True)
+    fig.suptitle('How much Ice is in Iceland?\n', fontsize=20)
+    text = ""
 
 
-#calculating distortion for each projection!
-#pseudocode is:
+    #calculating distortion for each projection!
+    #pseudocode is:
     # build a pyproj transformer
     # for each of 1k random circles:
         #calc areal + shape distortion indices
         # loop 1k time
         # calc distance distortion indices
         #calc final area, shape and distance distortion vals
-# LOOP THROUGH LIST OF DICTIONARIES!! (each CRS) - this assigns a counter (ax_num) to the dictionaries (CRS)
-for ax_num, projection in enumerate(projections):
-    # get x and y position of current axis
-    axx = ax_num // my_axs.shape[0]
-    axy = ax_num % my_axs.shape[0]
+        # LOOP THROUGH LIST OF DICTIONARIES!! (each CRS) - this assigns a counter (ax_num) to the dictionaries (CRS)
+    for ax_num, projection in enumerate(projections):
+            # get x and y position of current axis
+            axx = ax_num // my_axs.shape[0]
+            axy = ax_num % my_axs.shape[0]
 
-# initialise a Pyproj transformer to transform coords
-    transformer = Transformer.from_crs(CRS.from_proj4(geo_string), CRS.from_proj4(projection['proj']), always_xy=True)
-# extracting the proj value from projection dictionary with projection ['proj']
-# this takes in two pyproj.CRS to define the transformation
+    # initialise a Pyproj transformer to transform coords
+            transformer = Transformer.from_crs(CRS.from_proj4(geo_string), CRS.from_proj4(projection['proj']), always_xy=True)
+    # extracting the proj value from projection dictionary with projection ['proj']
+    # this takes in two pyproj.CRS to define the transformation
 
-    Ep, Es, Ea = evaluate_distortion(g, transformer, minx, miny, maxx, maxy, 10000, 1000000, 1000)
+            Ep, Es, Ea = evaluate_distortion(g, transformer, minx, miny, maxx, maxy, 10000, 1000000, 1000)
     
-    ice_area_km2 = ice.to_crs(projection['proj']).geometry.area.sum() / 1000000 # divide by 1mil for km2
+            ice_area_km2 = ice.to_crs(projection['proj']).geometry.area.sum() / 1000000 # divide by 1mil for km2
     # append text for figure
-    text += f"{projection['name']+":":<13} $E_p={Ep:.4f}$  $E_s={Es:.4f}$  $E_a={Ea:.4f}$\n\n"
+            text += f"{projection['name']+":":<13} $E_p={Ep:.4f}$  $E_s={Es:.4f}$  $E_a={Ea:.4f}$\n\n"
 
-# disable axis, add title
-    my_axs[axx][axy].axis('off')
-    my_axs[axx][axy].set_facecolor('#000000')
-    my_axs[axx][axy].set_title(f"{projection['name']} ({projection['description']})\nIce area: {ice_area_km2:,.0f} km sq.")
+    # disable axis, add title
+            my_axs[axx][axy].axis('off')
+            my_axs[axx][axy].set_facecolor('#000000')
+            my_axs[axx][axy].set_title(f"{projection['name']} ({projection['description']})\nIce area: {ice_area_km2:,.0f} km sq.")
 
-    # plot iceland
-    iceland.to_crs(projection['proj']).plot(
-    ax = my_axs[axx][axy],
-    color = "#b2df8a",
-    edgecolor = '#33a02c',
-    linewidth = 0.2,
-    )
+            # plot iceland
+            iceland.to_crs(projection['proj']).plot(
+            ax = my_axs[axx][axy],
+            color = "#b2df8a",
+            edgecolor = '#33a02c',
+            linewidth = 0.2,
+            )
 
-# plot ice
-    ice.to_crs(projection['proj']).plot(
-    ax = my_axs[axx][axy],
-    color = "#e6f5f9",
-    edgecolor = "#e6f5f9",
-    linewidth = 0.1,
-    )
+            # plot ice
+            ice.to_crs(projection['proj']).plot(
+            ax = my_axs[axx][axy],
+            color = "#e6f5f9",
+            edgecolor = "#e6f5f9",
+            linewidth = 0.1,
+            )
 
-    # add scalebar
-    my_axs[axx][axy].add_artist(ScaleBar(dx=1, units="m", location="lower right"))
+            # add scalebar
+            my_axs[axx][axy].add_artist(ScaleBar(dx=1, units="m", location="lower right"))
 
-    # adjust the plot bounds to fit a square
-    make_bounds_square(my_axs[axx][axy])
+            # adjust the plot bounds to fit a square
+            make_bounds_square(my_axs[axx][axy])
 
-    print(f"\n{projection['name']} ({projection['description']})")
-    print(f"\t{'Distance distortion (Ep):':<26}{Ep:.9f}")
-    print(f"\t{'Shape distortion (Es):':<26}{Es:.6f}")
-    print(f"\t{'Area distortion (Ea):':<26}{Ea:.6f}")
-    print(f"\t{'GS Area distortion (Ea):':<26}{Ea:.6f}")
-    print(f"\t{'Ice Area:':<26}{ice_area_km2:,.0f} km sq.")
+            print(f"\n{projection['name']} ({projection['description']})")
+            print(f"\t{'Distance distortion (Ep):':<26}{Ep:.9f}")
+            print(f"\t{'Shape distortion (Es):':<26}{Es:.6f}")
+            print(f"\t{'Area distortion (Ea):':<26}{Ea:.6f}")
+            print(f"\t{'GS Area distortion (Ea):':<26}{Ea:.6f}")
+            print(f"\t{'Ice Area:':<26}{ice_area_km2:,.0f} km sq.")
     
-# disable axis on the empty axis
-my_axs[1][1].axis('off')
+    # disable axis on the empty axis
+    my_axs[1][1].axis('off')
 
-# manually draw a legend to the empty axis
-my_axs[1][1].legend([Patch(facecolor='#e6f5f9', edgecolor='#e6f5f9', label='Glacier')], ['Glacier'], loc='lower right')
+    # manually draw a legend to the empty axis
+    my_axs[1][1].legend([Patch(facecolor='#e6f5f9', edgecolor='#e6f5f9', label='Glacier')], ['Glacier'], loc='lower right')
 
-# add north arrow to empty axis
-x, y, arrow_length = 0.9, 0.3, 0.15
-my_axs[1][1].annotate('N', xy=(x, y), xytext=(x, y-arrow_length),
+    # add north arrow to empty axis
+    x, y, arrow_length = 0.9, 0.3, 0.15
+    my_axs[1][1].annotate('N', xy=(x, y), xytext=(x, y-arrow_length),
     arrowprops=dict(facecolor='black', width=3, headwidth=9),
     ha='center', va='center', fontsize=16, xycoords=my_axs[1][1].transAxes)
 
-# add the results to the empty axis - monospace font ensures table alignment
-my_axs[1][1].text(0.1, 0.4, text, fontfamily='monospace')
+    # add the results to the empty axis - monospace font ensures table alignment
+    my_axs[1][1].text(0.1, 0.4, text, fontfamily='monospace')
 
-# save the result
-savefig('out/5.png', bbox_inches='tight')
-print("done!")
+    # save the result
+    savefig('out/5.png', bbox_inches='tight')
+    print("done!")
 
