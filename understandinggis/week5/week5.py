@@ -42,10 +42,6 @@ def evaluate_distortion(g, transformer, minx, miny, maxx, maxy, minr, maxr, samp
     shape_indices = []
     distance_indices = []
   
-    
-    
-
-  
     for x, y, r in zip(xs, ys, rs): 
     # x, y and r are counters that refer to their corresponding lists - 'x', 'y', 'r' is keeping count
     # you zip xs, ys and rs together - these are the lists with stuff in them!
@@ -103,7 +99,7 @@ def evaluate_distortion(g, transformer, minx, miny, maxx, maxy, minr, maxr, samp
         # we use size 2 to acquire two random coordinates, so a distance can be located between each pairing
             xs = uniform(low=minx, high=maxx, size = 2)
             ys = uniform(low=miny, high=maxy, size = 2)
-            #print(xs, ys)
+            # print(xs, ys)
             
       #  print(xs, ys) # prints 1000 random coordinates across a uniform distribution - equally as likely to appear across the range (minx - maxx, miny - maxy)
             
@@ -112,39 +108,39 @@ def evaluate_distortion(g, transformer, minx, miny, maxx, maxy, minr, maxr, samp
       # it takes the coordinates as two arrays (one of x coords, one of y coords) - CONVENIENT - already have xs and xy coords!
             ellipsoidal_distance = g.line_lengths(xs, ys)
             
-            print(ellipsoidal_distance)
+            #print(ellipsoidal_distance)
             
             # transform random coordinates to projected CRS
            
             origin = transformer.transform(xs[0], ys[0], direction='FORWARD')
             destination = transformer.transform(xs[1], ys[1], direction='FORWARD')
             
-            adj = xs[1] - xs[0]
-            opp = ys[1] - ys[0]
+           # adj = xs[1] - xs[0]
+           # opp = ys[1] - ys[0]
             
-            #direction = arctan(opp / adj) - I don't think it's trigonometry?
+            #direction = arctan(opp / adj) - I don't think it's trigonometry? - ITS PYTHAG
             
-            planar_distance = hypot(adj, opp)
-
-
-
-
-
+            #hypot(has sqrt built into the function, your adj and opp are your arguments)
+            planar_distance = hypot(origin[0] - destination[0], origin[1] - destination[1])
+           # print(planar_distance)
+            distance_indices.append(sum([abs(ellipsoidal_distance - planar_distance) / abs(ellipsoidal_distance + planar_distance)]))
+            # the run time is already 15secs, reducing the amount of lines we have to use for our code will help with efficiency here
 
 
     print(f"This is the length of the area indices list: {len(area_indices)}")
     print(f"This is the length of the shape indices list: {len(shape_indices)}")    
+    print(f"This is the length of the distance indices list: {len(distance_indices)}")    
     # FINAL STEP...turn the lists of indexes into a single value for the map - MOVE OUT OF 'FOR' LOOP - stay in function definition
     # another equation ._. (Huck, 2025)
     Ea = 1 / sample_number * sum(area_indices) # finding the mean by calculating the reciprocal of the sample size multiplied by the sum of all 1000 area and shape indices
     Es = 1/ sample_number * sum(shape_indices) # you can ALSO hrase it as Ea = sum(area_indices) / sample size
-   # Ep = 
+    Ep = 1/ sample_number * sum(distance_indices)
     print(f"This is the area distortion (Ea) value: {Ea}")
     print(f"This is the shape distortion (Es) value: {Es}")
-    
+    print(f"This is the distance distortion (Ep) value: {Ep}")
         
     
-    
+    return Ep, Es, Ea
     
     
     
