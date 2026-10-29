@@ -198,4 +198,4 @@ transformer = Transformer.from_crs(CRS.from_proj4(geo_string), CRS.from_proj4(pr
 # extracting the proj value from projection dictionary with projection ['proj']
 # this takes in two pyproj.CRS to define the transformation
 
-evaluate_distortion(g, transformer, minx, miny, maxx, maxy, 10000, 1000000, 1000)
+Ep, Es, Ea = evaluate_distortion(g, transformer, minx, miny, maxx, maxy, 10000, 1000000, 1000)
