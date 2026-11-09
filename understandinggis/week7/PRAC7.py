@@ -8,6 +8,7 @@ from rasterio import open as rio_open
 from rasterio.plot import show as rio_show
 from matplotlib.pyplot import subplots, savefig
 from rasterio.transform import rowcol
+from numpy import zeros
 
 def coord_2_img(transform, x, y):
 	""" 
@@ -23,6 +24,15 @@ with rio_open("../../data/helvellyn/Helvellyn-50.tif") as dem:
 
     # read the data out of band 1 in the dataset
     dem_data = dem.read(1)
+
+    # create a new band of raster data the same size - new empty raster dataset -- returns as a tuple! - height, width = IMG SPACE!! REMEMBER THIS ORDERRRRR!!! .shape does this for us
+    output = zeros(dem_data.shape)
+    
+
+
+
+
+
     
 #plot dataset
 fig, my_ax = subplots(1, 1, figsize=(16, 10))
@@ -33,6 +43,14 @@ dem_data,
 ax=my_ax,
 transform = dem.transform,
 )
+
+# add empty layer
+rio_show(
+    output,
+    ax=my_ax,
+    transform=dem.transform
+    )
+
 
 #save resulting map
 savefig('./out/6.png', bbox_inches='tight')
