@@ -63,7 +63,20 @@ with rio_open('../../data/helvellyn/Helvellyn-50.tif') as dem:
     
     # write values to specific cells in raster dataset?
     #set cell at x, y to 1 
-    dem_data[dem.index(334170, 515165)]
+    dem_data[dem.index(334170, 515165)] = 1
     
-
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
 # leave the block? file automatically closes!! - CONTEXT MANAGER --------------------------
