@@ -29,7 +29,12 @@ with rio_open("../../data/helvellyn/Helvellyn-50.tif") as dem:
     # create a new band of raster data the same size - new empty raster dataset -- returns as a tuple! - height, width = IMG SPACE!! REMEMBER THIS ORDERRRRR!!! .shape does this for us
     output = zeros(dem_data.shape)
     
-
+    # convert coords to image space
+    row, col = coord_2_img(dem.transform, 334170, 515165)
+    
+    
+    # set the corresponding cell to 1!
+    dem_data[dem.index(334170, 515165)] = 1
 
 
 
@@ -37,12 +42,15 @@ with rio_open("../../data/helvellyn/Helvellyn-50.tif") as dem:
     
 #plot dataset
 fig, my_ax = subplots(1, 1, figsize=(16, 10))
-    
+
+
+
 # add DEM
 rio_show(
 dem_data,
 ax=my_ax,
 transform = dem.transform,
+cmap='inferno'
 )
 
 # add empty layer
@@ -50,7 +58,7 @@ rio_show(
 output,
 ax=my_ax,
 transform=dem.transform,
-cmap = LinearSegmentedColormap.from_list('binary', [(0, 0, 0, 0), (0, 0.5, 1, 0.5)], N=2)
+cmap = LinearSegmentedColormap.from_list('binary', [(0, 0, 0, 0), (0, 0.5, 1, 0.5)], N=2),
 )
 
 # ^^ creates a new linearsegmentedcolourmap - a standard colour map whre values are related to 2+ colours ^^
