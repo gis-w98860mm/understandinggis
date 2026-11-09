@@ -9,6 +9,7 @@ from rasterio.plot import show as rio_show
 from matplotlib.pyplot import subplots, savefig
 from rasterio.transform import rowcol
 from numpy import zeros
+from matplotlib.colors import LinearSegmentedColormap
 
 def coord_2_img(transform, x, y):
 	""" 
@@ -46,11 +47,17 @@ transform = dem.transform,
 
 # add empty layer
 rio_show(
-    output,
-    ax=my_ax,
-    transform=dem.transform
-    )
+output,
+ax=my_ax,
+transform=dem.transform,
+cmap = LinearSegmentedColormap.from_list('binary', [(0, 0, 0, 0), (0, 0.5, 1, 0.5)], N=2)
+)
 
+# ^^ creates a new linearsegmentedcolourmap - a standard colour map whre values are related to 2+ colours ^^
+# ^^ .from_list creates the map from a list of colours - tuples of 4 values, seen above, HOW MANY COLOURS?! - simple. 'n' argument! ^^
+# ^^ provide a list as the second argument, give new colourmap a name: 'binary' ^^
+
+# our colourscheme has two colours - 0 = semi transparent black, 1 = semi opaque blue
 
 #save resulting map
 savefig('./out/6.png', bbox_inches='tight')
