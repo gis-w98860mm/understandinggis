@@ -44,6 +44,7 @@ with rio_open("../../data/helvellyn/Helvellyn-50.tif") as dem:
 fig, my_ax = subplots(1, 1, figsize=(16, 10))
 
 
+fddfffdf
 
 # add DEM
 rio_show(
