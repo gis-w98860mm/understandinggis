@@ -12,6 +12,10 @@ from rasterio.plot import show as rio_show
 from matplotlib.pyplot import subplots, savefig
 from matplotlib.colors import LinearSegmentedColormap
 
+"""
+------------------------------Function Definitions-------------------------------------------------------------
+"""
+
 def coord_2_img(transform, x, y):
 	""" 
 	* Convert from coordinate space to image space using the 
@@ -45,13 +49,87 @@ def flood_fill(depth, x0, y0, dem_data, transform):
     
     # keep looping as long as there are cells left to be checked
     while to_assess:
+       
+       # get next cell to be assessed (removing from to_assess set) 
+       r, c = to_assess.pop()
         
+       # add it to register of those already assessed
+       assessed.add((r, c))
+       
+       # is the elevation low enough for this cell to be flooded?
+       if dem_data[(r, c)] <= flood_extent:
+           
+           #mark current cell as flooded
+           flood_layer[(r, c)] = 1
+           
+           # Getting to know your neighbours...
+           
+           # the numbers are for all other neighbours in the 9-cell grid
+           for r_adj, c_adj in [(-1, -1), (-1, 0), (-1, 1), (0, -1), (0, 1), (1, -1), (1, 0), (1, 1)]:
+           #get current neighbour
+               neighbour = (r + r_adj, c + c_adj)
+               
+           # make sure the location is within the bounds of the dataset
+           # between comparison syntax used here: PRAC6 refer to...
+               if 0 <= neighbour[0] < dem.height and 0 <= neighbour[1] <dem.width and neighbour not in assessed:
+               #...then add to set of assessment
+                   to_assess.add(neighbour)
+                   
+    return flood_layer
+           
+                   # what are we doing here?? - using a loop through a pre-defined list of values to describe position of each neighbour relative to a given cell (fine as long as they are always the same)
+                   
+                   # using these vals - calc location of the current cell in image space
+                  
+                   # ensuring that the calculated location is within the bounds of the dataset....
+                   
+                   # the neighbour cell has NOT already been assessed....
+                   
+                   # if so... add the neighbour to the 'to_assess' set
+                   
+                   # 3 checks in a single 'if' statement, good, right?! :)
+                   
+                   #
+"""            
+-------- valid approaches BELOW BUT not elegant!! creates a list of neighbours that we would have to loop through in order to check IF we have assessed them, and (if not) add to the 'to_assessed' list
+"""          
 
+           # better to combine the two operations into a single loop, ELEGANCE... SEE ABOVE!
+           # compile a list of valid neighbours
+           #neighbours = []										
+           #neighbours.append((r, c-1))			# up
+           #neighbours.append((r, c+1))			# down
+           #neighbours.append((r-1, c))			# left
+           #neighbours.append((r+1, c))			# right
+           #neighbours.append((r-1, c-1))		# top left
+           #neighbours.append((r+1, c+1))		# bottom right
+           #neighbours.append((r-1, c+1))		# bottom left
+           #neighbours.append((r+1, c-1))		# top right
+           
+           # COMMON ERROR - do not 'fall off' the edge of the dataset - assessing a cell on the top row and tried one above it? - IndexError!
+           
+           # compile a list of valid neighbours
+           #neighbours = []
+           #if c > 0:												# up
+           #    neighbours.append((r, c-1))
+           #if c < d.height-1:									# down
+           #    neighbours.append((r, c+1))
+           #if r > 0:												# left
+           #    neighbours.append((r-1, c))
+           #if r < d.width-1:									# right
+           #    neighbours.append((r+1, c))
+           #if r > 0 and c > 0:								# top left
+           #    neighbours.append((r-1, c-1))
+           #if c < d.height-1 and r < d.width-1:		# bottom right
+           #    neighbours.append((r+1, c+1))
+           #if c < d.height-1 and r > 0:					# bottom left
+           #    neighbours.append((r-1, c+1))
+           #if c > 0 and r <  d.width-1:					# top right
+           #    neighbours.append((r+1, c-1))
     
-    
-    
-    
-    
+"""
+-------------------------------------MAIN BODY OF CODE-------------------------------------------------------------------------
+"""
 
 # open the raster dataset
 with rio_open("../../data/helvellyn/Helvellyn-50.tif") as dem:  # 50m resolution
@@ -70,6 +148,8 @@ with rio_open("../../data/helvellyn/Helvellyn-50.tif") as dem:  # 50m resolution
     
     # calc the flood
     output = flood_fill(FLOOD_DEPTH, LOCATION[0], LOCATION[1], dem_data, dem.transform)
+    
+    print(output.sum())
     
 
 
