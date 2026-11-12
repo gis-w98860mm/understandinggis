@@ -40,8 +40,12 @@ def flood_fill(depth, x0, y0, dem_data, transform):
     # start with origin cell
     to_assess.add((r0, c0))
     
-    # calc the max elevation of flood
-    flood_extent = flood_layer + depth
+    # calc the max elevation of flood - sum of elevation of origin + depth of flood
+    flood_extent = dem_data[(r0, c0)] + depth
+    
+    # keep looping as long as there are cells left to be checked
+    while to_assess:
+        
 
     
     
