@@ -4,7 +4,7 @@ from rasterio.plot import show as rio_show
 from matplotlib.pyplot import subplots, savefig
 from matplotlib.colors import LinearSegmentedColormap
 from rasterio.transform import rowcol
-from skimage.draw import line
+from skimage.draw import line, circle_perimeter
 
 """
 --------------------------FUNCTION DEFINITION----------------------------------------
@@ -40,13 +40,23 @@ with rio_open("../../data/helvellyn/Helvellyn-50.tif") as dem:
     # see output
     rast_col = (column_stack(line(row, col, row, col+50)))
     
+    # create circle with output
+    circle = column_stack(circle_perimeter(row, col, 50))
+    
     print(rast_col)
     
     # looping through the column data and drawing a red line (setting all cells in loop to red) on the current raster map
     for r, c in rast_col:
         
         # use the original raster dataset to draw red line - this is your output
-        dem_data[r, c] = 1
+        output[r, c] = 1
+        
+    for r, c in circle:
+        
+        # use the original raster dataset to draw red line - this is your output
+        output[r, c] = 1
+        
+        
 """        
 ------------------------------MAPPING-----------------------------------------------------------    
 """    
