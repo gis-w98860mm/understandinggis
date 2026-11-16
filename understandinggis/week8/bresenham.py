@@ -1,10 +1,14 @@
-from numpy import zeros
+from numpy import zeros, column_stack
 from rasterio import open as rio_open
 from rasterio.plot import show as rio_show
 from matplotlib.pyplot import subplots, savefig
 from matplotlib.colors import LinearSegmentedColormap
 from rasterio.transform import rowcol
+from skimage.draw import line
 
+"""
+--------------------------FUNCTION DEFINITION----------------------------------------
+"""
 
 def coord_2_img(transform, x, y):
     """
@@ -15,9 +19,9 @@ def coord_2_img(transform, x, y):
     r, c = rowcol(transform, x , y)
     return (int(r), int(c))
 
-
-
-
+"""
+-----------------------MAIN BODY OF CODE---------------------------------------------------
+"""
 # open elevation data file
 with rio_open("../../data/helvellyn/Helvellyn-50.tif") as dem:
     
@@ -33,8 +37,19 @@ with rio_open("../../data/helvellyn/Helvellyn-50.tif") as dem:
     # set the corresponding cell to 1!
     dem_data[dem.index(334170, 515165)] = 1
     
+    # see output
+    rast_col = (column_stack(line(row, col, row, col+50)))
     
+    print(rast_col)
     
+    # looping through the column data and drawing a red line (setting all cells in loop to red) on the current raster map
+    for r, c in rast_col:
+        
+        # use the original raster dataset to draw red line - this is your output
+        dem_data[r, c] = 1
+"""        
+------------------------------MAPPING-----------------------------------------------------------    
+"""    
     
 # plot dataset
 fig, my_ax = subplots(1, 1, figsize=(16, 10))
