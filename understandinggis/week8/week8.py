@@ -12,7 +12,8 @@ Created on Mon Nov 16 14:12:29 2026
 from rasterio import open as rio_open
 from rasterio.transform import rowcol
 from sys import exit
-
+from numpy import zeros, column_stack
+from skimage.draw import line, circle_perimeter
 """
 ----------ARGUMENTS FOR FUNCTIONS AND WHAT THEY DO....-----------------
 """
@@ -63,6 +64,24 @@ def viewshed(x0, y0, radius_m, observer_height, target_height, dem_data, transfo
     height0 = dem_data[(r0, c0)] + observer_height
     
     print(height0)
+
+    # creating an output raster dataset
+    output = zeros(dem_data.shape)
+    
+    # set value of viewshed origin to 1 in output
+    output[(r0, c0)] = 1
+    
+    # NOW...calculate the circle, pass each cell to line of sight function before returning output dataset to be added to map
+    
+    # get pixels in perimeter of the viewshed
+    for r, c in column_stack(circle_perimeter(r0, c0, radius_px)):
+        
+        #calc line of sight to each pixel, pass output, and get a new one back each time
+        #output = line_of_sight(r0, c0, height0, r, c, target_height, radius_px, dem_data, transform, output)
+        pass
+    
+    # return resulting viewshed
+    return output
 
 
 
