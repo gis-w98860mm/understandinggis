@@ -8,7 +8,7 @@ Created on Mon Nov 16 14:12:29 2026
 """
 -----------IMPORTS-----------------------
 """
-from rasterio import show as rio_show
+#from rasterio import show as rio_show
 from rasterio import open as rio_open
 from rasterio.transform import rowcol
 from sys import exit
@@ -54,7 +54,15 @@ def viewshed(x0, y0, radius_m, observer_height, target_height, dem_data, transfo
         print(f"Sorry, {x0, y0} is not within the elevation dataset.")
         exit()
     
-
+    # convert the radius(m) to pixels...taking one value for SAME height and width of cells to find radius distance in pixels
+    radius_px = int(radius_m / transform[0])
+    
+    # we know the starting location and radius --NOW-- starting height of viewshed...elevation of origin + observer height
+    # HOW? - read elevation from DEM and add to observer height
+    # sq brackets for accessing what is in te address
+    height0 = dem_data[(r0, c0)] + observer_height
+    
+    print(height0)
 
 
 
