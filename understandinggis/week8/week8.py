@@ -24,6 +24,23 @@ from skimage.draw import line, circle_perimeter
 # dem_data - DEM data (band from rasterio dataset)
 # transform - instance of affine class that can be used to convert between coord and IMG space
 
+#-----------------------------------------------------------------------------------
+#LINE OF SIGHT FUNCTION...
+
+# r0: row coord of pixel at start of line (IMG SPACE)
+# c0: column coord of pixel at start of line (IMG SPACE)
+# height0 = elevation + height of pixel @ start of line (m)
+# r1: row coordinate of the pixel at the end of the line (IMG SPACE)
+# c1: column coordinate of the pixel at end of line (IMG SPACE)
+# height1: height of pixel at end of line
+# radius: radius of viewshed (IMG SPACE)
+# DEM_DATA: DEM data (band from rasterio dataset)
+# transform: convert between coord and IMG space
+# output: output dataset in which new data will be added
+
+
+
+
 """
 -----------------------COORD_2_IMG_SPACE FUNCTION------------------------------------------------
 """
@@ -82,7 +99,18 @@ def viewshed(x0, y0, radius_m, observer_height, target_height, dem_data, transfo
     
     # return resulting viewshed
     return output
+"""
+-------------------DEFINING LINE OF SIGHT FUNCTION----------------------------------------------
+"""
+# loop along the line from (r0, c0) to (r1, c1) and calc slope: change in 'y' / change in 'x' at each cell
+# IF greater than any previous slope value (chnge in 'y' / chnge in 'x'), then cell is visible = SET TO 1
+# ELSE: keep at 0
 
+# Getting started...
+# set a variable to hold the largest slope (change in y / change in x) so far... loop through each cell on the line (ignoring the first cell, we know this is visible!)
+
+
+def line_of_sight(r0, c0, height0, r1, c1, height1, radius, dem_data, transform, output):
 
 
 
