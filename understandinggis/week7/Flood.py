@@ -14,7 +14,7 @@ from matplotlib.colors import LinearSegmentedColormap
 from numpy import zeros
 from math import floor, ceil
 from geopandas import GeoSeries
-from shapely.geometry import Point
+from shapely.geometry import Point, shape
 from matplotlib.lines import Line2D
 from matplotlib.patches import Patch
 from rasterio import open as rio_open
@@ -24,6 +24,11 @@ from rasterio.plot import show as rio_show
 from matplotlib.pyplot import subplots, savefig
 from matplotlib_scalebar.scalebar import ScaleBar
 from matplotlib.colors import LinearSegmentedColormap
+
+
+
+
+
 
 """
 ------------------------------Function Definitions-------------------------------------------------------------
@@ -36,6 +41,25 @@ def coord_2_img(transform, x, y):
 	"""
 	r, c = rowcol(transform, x, y)
 	return int(r), int(c)
+
+def get_flood_area(flood_layer, transform, crs):
+    """
+    Calculate the geodesic area of the flood (in square metres)
+    """
+    # convert the flooded cells into polygons in the CRS of the dataset
+    polygons = [ shape(geom) for geom, __ in shapes(flood_layer.astype(uint8), mask=(flood_layer == 1), transform=transform) ]
+
+    # merge them into a single geometry and transform CRS to WGS84
+    flood_geom = GeoSeries(polygons, crs=crs).union_all()
+    flood_geom = GeoSeries([flood_geom], crs=crs)	# TRANSFORM THIS TO WGS84 AND EXTRACT THE GEOMETRY FROM THE GeoSeries
+
+    # calculate the geodesic area on the WGS84 ellipsoid
+    area, _ = Geod(ellps='WGS84').geometry_area_perimeter( ) # ADD THE MISSING ARGUMENT TO THE FUNCTION
+    
+    # abs() because this function can sometimes return a negative value depending on the winding direction of the polygon
+    return abs(area)
+
+
 
 def flood_fill(depth, x0, y0, dem_data, transform):
     
@@ -164,6 +188,10 @@ with rio_open("../../data/helvellyn/Helvellyn-50.tif") as dem:  # 50m resolution
     
     print(output.sum())
     
+    
+    print(f"Planar Flood area: {output.sum()*dem.res[0]*dem.res[1] / 1000000:.2f}km2")
+    
+    print(f"Geodesic Flood area: {get_flood_area(output, dem.transform, dem.crs) / 1000000:.2f } km^2")
     
 """
 ------------------------------------PLOTTING THE MAP-----------------------------------------------------
