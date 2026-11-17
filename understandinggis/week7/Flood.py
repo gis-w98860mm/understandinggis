@@ -11,7 +11,7 @@ from rasterio.transform import rowcol
 from rasterio.plot import show as rio_show
 from matplotlib.pyplot import subplots, savefig
 from matplotlib.colors import LinearSegmentedColormap
-from numpy import zeros
+from numpy import zeros, uint8
 from math import floor, ceil
 from geopandas import GeoSeries
 from shapely.geometry import Point, shape
@@ -24,7 +24,10 @@ from rasterio.plot import show as rio_show
 from matplotlib.pyplot import subplots, savefig
 from matplotlib_scalebar.scalebar import ScaleBar
 from matplotlib.colors import LinearSegmentedColormap
+from pyproj import Geod
+from rasterio.features import shapes
 
+g = Geod(ellps='WGS84')
 
 
 
@@ -47,14 +50,15 @@ def get_flood_area(flood_layer, transform, crs):
     Calculate the geodesic area of the flood (in square metres)
     """
     # convert the flooded cells into polygons in the CRS of the dataset
-    polygons = [ shape(geom) for geom, __ in shapes(flood_layer.astype(uint8), mask=(flood_layer == 1), transform=transform) ]
+    polygons = [shape(geom) for geom, __ in shapes(flood_layer.astype(uint8), mask=(flood_layer == 1), transform=transform) ]
 
-    # merge them into a single geometry and transform CRS to WGS84
+    # merge them into a single geometry and transform CRS to WGS84 (lat / long)
     flood_geom = GeoSeries(polygons, crs=crs).union_all()
-    flood_geom = GeoSeries([flood_geom], crs=crs)	# TRANSFORM THIS TO WGS84 AND EXTRACT THE GEOMETRY FROM THE GeoSeries
+    flood_geom = GeoSeries([flood_geom], crs=crs).to_crs("EPSG:4326").iloc[0] # iloc[0] extracts the only index from the GeoSeries, geometry
+	
 
     # calculate the geodesic area on the WGS84 ellipsoid
-    area, _ = Geod(ellps='WGS84').geometry_area_perimeter( ) # ADD THE MISSING ARGUMENT TO THE FUNCTION
+    area, _ = Geod(ellps='WGS84').geometry_area_perimeter(flood_geom) # finding the area of the perimeter of the flood_geom polygon - which is all the geometries rolled into one
     
     # abs() because this function can sometimes return a negative value depending on the winding direction of the polygon
     return abs(area)
@@ -189,9 +193,9 @@ with rio_open("../../data/helvellyn/Helvellyn-50.tif") as dem:  # 50m resolution
     print(output.sum())
     
     
-    print(f"Planar Flood area: {output.sum()*dem.res[0]*dem.res[1] / 1000000:.2f}km2")
+    print(f"Planar Flood area: {output.sum()*dem.res[0]*dem.res[1] / 1000000:.2f}km2") # up arrow = wrong format?!
     
-    print(f"Geodesic Flood area: {get_flood_area(output, dem.transform, dem.crs) / 1000000:.2f } km^2")
+    print(f"Geodesic Flood area: {get_flood_area(output, dem.transform, dem.crs) / 1000000:.2f} km2")
     
 """
 ------------------------------------PLOTTING THE MAP-----------------------------------------------------
