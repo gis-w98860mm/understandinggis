@@ -1,0 +1,148 @@
+# -*- coding: utf-8 -*-
+"""
+Created on Mon Nov 16 14:12:29 2026
+
+@author: w98860mm
+"""
+
+"""
+-----------IMPORTS-----------------------
+"""
+#from rasterio import show as rio_show
+from rasterio import open as rio_open
+from rasterio.transform import rowcol
+from sys import exit
+from numpy import zeros, column_stack
+from skimage.draw import line, circle_perimeter
+from math import hypot
+"""
+----------ARGUMENTS FOR FUNCTIONS AND WHAT THEY DO....-----------------
+"""
+# x0, y0 - point of origin in which viewshed starts from
+# radius_m - radius of viewshed in metres
+# observer_height - height in metres of the observer for whom the viewshed will be calc'd
+# target_height - height of target to which viewshed will be calc'd
+# dem_data - DEM data (band from rasterio dataset)
+# transform - instance of affine class that can be used to convert between coord and IMG space
+
+#-----------------------------------------------------------------------------------
+#LINE OF SIGHT FUNCTION...
+
+# r0: row coord of pixel at start of line (IMG SPACE)
+# c0: column coord of pixel at start of line (IMG SPACE)
+# height0 = elevation + height of pixel @ start of line (m)
+# r1: row coordinate of the pixel at the end of the line (IMG SPACE)
+# c1: column coordinate of the pixel at end of line (IMG SPACE)
+# height1: height of pixel at end of line
+# radius: radius of viewshed (IMG SPACE)
+# DEM_DATA: DEM data (band from rasterio dataset)
+# transform: convert between coord and IMG space
+# output: output dataset in which new data will be added
+
+
+
+
+"""
+-----------------------COORD_2_IMG_SPACE FUNCTION------------------------------------------------
+"""
+def coord_2_img(transform, x, y):
+    """
+    coord space -------> img space using affine transform object from rasterio dataset
+    NOTE! rowcol returns floats, MUST be converted to integers to be used for cell references
+         
+    """
+    r, c = rowcol(transform, x , y)
+    return (int(r), int(c))
+
+"""
+---------------------FUNCTION DEFINITION: WHAT DOES IT DO AND CONSTRUCTION-------------------------------
+"""
+# works out the endpoint for each line of sight (each cell in circle) and then call the line_of_sight function
+# line_of_sight function works out visibility of each point on a line from origin to THAT location
+
+# FIRST THING IT MUST DO...convert EVERYTHING FROM COORD TO IMG SPACE - NOT GET MIXED UP!!!
+
+
+def viewshed(x0, y0, radius_m, observer_height, target_height, dem_data, transform):
+    
+    # convert to image space from coordinate space - NOT GETTING MIXED UP
+    r0, c0 = coord_2_img(dem.transform, x0, y0)
+    
+    # make sure we are in dataset - .shape is calling on the pixel dimensions of the raster
+    if not 0 <= r0 < dem_data.shape[0] or not 0 <= c0 < dem_data.shape[1]:
+        print(f"Sorry, {x0, y0} is not within the elevation dataset.")
+        exit()
+    
+    # convert the radius(m) to pixels...taking one value for SAME height and width of cells to find radius distance in pixels
+    radius_px = int(radius_m / transform[0])
+    
+    # we know the starting location and radius --NOW-- starting height of viewshed...elevation of origin + observer height
+    # HOW? - read elevation from DEM and add to observer height
+    # sq brackets for accessing what is in te address
+    height0 = dem_data[(r0, c0)] + observer_height
+    
+    print(height0)
+
+    # creating an output raster dataset
+    output = zeros(dem_data.shape)
+    
+    # set value of viewshed origin to 1 in output
+    output[(r0, c0)] = 1
+    
+    # NOW...calculate the circle, pass each cell to line of sight function before returning output dataset to be added to map
+    
+    # get pixels in perimeter of the viewshed
+    for r, c in column_stack(circle_perimeter(r0, c0, radius_px)):
+        
+        #calc line of sight to each pixel, pass output, and get a new one back each time
+        #output = line_of_sight(r0, c0, height0, r, c, target_height, radius_px, dem_data, transform, output)
+        pass
+    
+    # return resulting viewshed
+    return output
+"""
+-------------------DEFINING LINE OF SIGHT FUNCTION----------------------------------------------
+"""
+# loop along the line from (r0, c0) to (r1, c1) and calc slope: change in 'y' / change in 'x' at each cell
+# IF greater than any previous slope value (chnge in 'y' / chnge in 'x'), then cell is visible = SET TO 1
+# ELSE: keep at 0
+
+# Getting started...
+# set a variable to hold the largest slope (change in y / change in x) so far... loop through each cell on the line (ignoring the first cell, we know this is visible!)
+# because the value could be positive or negative (looking up/downhill) we will initialise our tracking variable to NEGATIVE INFINITY (SPECIAL VALUE guaranteed to be smaller than all other numbers Python can hold)
+
+def line_of_sight(r0, c0, height0, r1, c1, height1, radius, dem_data, transform, output):
+    #initialise variable for biggest change in 'y' /change in 'x' (dydx)
+    max_dydx = -float('inf')
+    
+    # loop along pixels in the line (excl first)
+    for r, c in column_stack(line(r0, c0, r1, c1))[1:]:
+        
+        # calculate dx - change in x
+        dx = hypot(c - c0)
+        
+
+
+
+
+
+
+
+
+
+"""
+--------------------MAIN CODE BODY----------------------------------------
+"""
+# open elevation data file
+with rio_open("../../data/helvellyn/Helvellyn-50.tif") as dem:
+    # set origin for viewshed
+    x0, y0 = 330000, 512500
+    
+    # read data out of band 1 in dataset
+    dem_data = dem.read(1)
+    
+    # convert coords to image space
+    row, col = coord_2_img(dem.transform, x0, y0)
+    
+    #function call
+    output = viewshed(x0, y0, 20000, 1.8, 100, dem_data, dem.transform)
