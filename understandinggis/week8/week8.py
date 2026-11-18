@@ -14,7 +14,12 @@ from rasterio.transform import rowcol
 from sys import exit
 from numpy import zeros, column_stack
 from skimage.draw import line, circle_perimeter
-from math import hypot
+from math import hypot, sqrt
+from time import perf_counter
+
+# set start time
+start_time = perf_counter()	
+
 """
 ----------ARGUMENTS FOR FUNCTIONS AND WHAT THEY DO....-----------------
 """
@@ -40,7 +45,9 @@ from math import hypot
 # output: output dataset in which new data will be added
 
 
-
+"""
+--------------------------DO WE NEED A DISTANCE CALC FUNCTION? NO?-------------------------------------
+"""
 
 """
 -----------------------COORD_2_IMG_SPACE FUNCTION------------------------------------------------
@@ -53,6 +60,58 @@ def coord_2_img(transform, x, y):
     """
     r, c = rowcol(transform, x , y)
     return (int(r), int(c))
+
+"""
+-------------------DEFINING LINE OF SIGHT FUNCTION----------------------------------------------
+"""
+# loop along the line from (r0, c0) to (r1, c1) and calc slope: change in 'y' / change in 'x' at each cell
+# IF greater than any previous slope value (chnge in 'y' / chnge in 'x'), then cell is visible = SET TO 1
+# ELSE: keep at 0
+
+# Getting started...
+# set a variable to hold the largest slope (change in y / change in x) so far... loop through each cell on the line (ignoring the first cell, we know this is visible!)
+# because the value could be positive or negative (looking up/downhill) we will initialise our tracking variable to NEGATIVE INFINITY (SPECIAL VALUE guaranteed to be smaller than all other numbers Python can hold)
+
+def line_of_sight(r0, c0, height0, r1, c1, height1, radius, dem_data, transform, output):
+    #initialise variable for biggest change in 'y' /change in 'x' (dydx)
+    max_dydx = -float('inf')
+    
+    # loop along pixels in the line (excl first)
+    for r, c in column_stack(line(r0, c0, r1, c1))[1:]:
+        
+       # calculate distance travelled so far in pixels
+       dx = hypot(c0 - c, r0 - r)
+       
+       # if we go too far, or go off the edge of the data, STOP - adding to stop the loop when it reaches the desired radius
+       # why? - we used a larger radius to calculate the endpoint in order to increase the line density
+       if dx > radius or not 0 <= r < dem_data.shape[0] or not 0 <= c < dem_data.shape[1]:
+            break
+        
+    # NOW we must find slope value which we do twice (once for base that we are looking at, one for tip)
+    # when assessing visibility for the object of this cell - MUST use tip (object will actually be located there)
+    # BUT...when testing visibility of object further down the line, we want to account for ground lvl at that location (object will not be there to block visibility)
+    
+       # calc current value for dy / dx
+       base_dydx = (dem_data[(r, c)] - height0) / dx
+       tip_dydx = (dem_data[(r, c)] + height1 - height0) / dx
+       
+    # test if dy / dx was biggest so far, if so, update cell in output surface accordingly, we can then return frshly edited output to viewshed function!
+    # we will add rest of lines of sight to it, before returning to our main code block to draw result
+       
+       # if the tip dydx is bigger than the previous max, it IS visible
+       if (tip_dydx > max_dydx):
+           output[(r, c)] = 1
+           
+       # if the base dydx is bigger than previous max...UPDATE
+       max_dydx = max(max_dydx, base_dydx)
+       
+    # return updated output surface
+    return output
+
+
+
+
+
 
 """
 ---------------------FUNCTION DEFINITION: WHAT DOES IT DO AND CONSTRUCTION-------------------------------
@@ -95,32 +154,12 @@ def viewshed(x0, y0, radius_m, observer_height, target_height, dem_data, transfo
     for r, c in column_stack(circle_perimeter(r0, c0, radius_px)):
         
         #calc line of sight to each pixel, pass output, and get a new one back each time
-        #output = line_of_sight(r0, c0, height0, r, c, target_height, radius_px, dem_data, transform, output)
-        pass
+        output = line_of_sight(r0, c0, height0, r, c, target_height, radius_px, dem_data, transform, output)
+        
     
     # return resulting viewshed
     return output
-"""
--------------------DEFINING LINE OF SIGHT FUNCTION----------------------------------------------
-"""
-# loop along the line from (r0, c0) to (r1, c1) and calc slope: change in 'y' / change in 'x' at each cell
-# IF greater than any previous slope value (chnge in 'y' / chnge in 'x'), then cell is visible = SET TO 1
-# ELSE: keep at 0
 
-# Getting started...
-# set a variable to hold the largest slope (change in y / change in x) so far... loop through each cell on the line (ignoring the first cell, we know this is visible!)
-# because the value could be positive or negative (looking up/downhill) we will initialise our tracking variable to NEGATIVE INFINITY (SPECIAL VALUE guaranteed to be smaller than all other numbers Python can hold)
-
-def line_of_sight(r0, c0, height0, r1, c1, height1, radius, dem_data, transform, output):
-    #initialise variable for biggest change in 'y' /change in 'x' (dydx)
-    max_dydx = -float('inf')
-    
-    # loop along pixels in the line (excl first)
-    for r, c in column_stack(line(r0, c0, r1, c1))[1:]:
-        
-        # calculate dx - change in x
-        dx = hypot(c - c0)
-        
 
 
 
@@ -146,3 +185,12 @@ with rio_open("../../data/helvellyn/Helvellyn-50.tif") as dem:
     
     #function call
     output = viewshed(x0, y0, 20000, 1.8, 100, dem_data, dem.transform)
+    
+    
+    
+    
+    
+    
+    # report runtime
+    print(f"completed in: {perf_counter() - start_time} seconds")
+    
