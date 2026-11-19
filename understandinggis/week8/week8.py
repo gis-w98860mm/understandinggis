@@ -52,11 +52,26 @@ start_time = perf_counter()
 # DEM_DATA: DEM data (band from rasterio dataset)
 # transform: convert between coord and IMG space
 # output: output dataset in which new data will be added
+"""
+---------------------------ADJ HEIGHT------------------------------------------------------------
+"""
+
+def adjust_height(height, distance, earth_diameter=12740000, refraction_coefficient=0.13):
+    
+    # adj - look at equation in notes!
+    adj_height = height - ((distance)**2 / earth_diameter) * (1 - refraction_coefficient)
+
+    return adj_height
+
 
 
 """
 --------------------------DO WE NEED A DISTANCE CALC FUNCTION? NO?-------------------------------------
 """
+
+
+
+
 
 """
 -----------------------COORD_2_IMG_SPACE FUNCTION------------------------------------------------
@@ -101,18 +116,21 @@ def line_of_sight(r0, c0, height0, r1, c1, height1, radius, dem_data, transform,
     # BUT...when testing visibility of object further down the line, we want to account for ground lvl at that location (object will not be there to block visibility)
     
        # calc current value for dy / dx
-       base_dydx = (dem_data[(r, c)] - height0) / dx
-       tip_dydx = (dem_data[(r, c)] + height1 - height0) / dx
+       #base_dydx = (dem_data[(r, c)] - height0 / dx)
+       #tip_dydx = (dem_data[(r, c)] + height1 - height0) / dx
        
+       # current value for dydx, with correction for atmospheric refraction
+       new_base_dydx = (adjust_height(dem_data[(r, c)], dx * transform[0]) - height0) / dx
+       new_tip_dydx = (adjust_height(dem_data[(r, c)] + height1, dx * transform[0]) - height0) / dx
     # test if dy / dx was biggest so far, if so, update cell in output surface accordingly, we can then return frshly edited output to viewshed function!
     # we will add rest of lines of sight to it, before returning to our main code block to draw result
        
        # if the tip dydx is bigger than the previous max, it IS visible
-       if (tip_dydx > max_dydx):
+       if (new_tip_dydx > max_dydx):
            output[(r, c)] = 1
            
        # if the base dydx is bigger than previous max...UPDATE
-       max_dydx = max(max_dydx, base_dydx)
+       max_dydx = max(max_dydx, new_base_dydx)
        
     # return updated output surface
     return output
