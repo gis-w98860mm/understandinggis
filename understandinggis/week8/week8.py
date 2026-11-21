@@ -200,7 +200,7 @@ def viewshed(x0, y0, radius_m, observer_height, target_height, dem_data, transfo
 --------------------MAIN CODE BODY----------------------------------------
 """
 # open elevation data file
-with rio_open("../../data/helvellyn/Helvellyn-50.tif") as dem:
+with rio_open("../data/helvellyn/Helvellyn-50.tif") as dem:
     # set origin for viewshed
     x0, y0 = 330000, 512500
     
