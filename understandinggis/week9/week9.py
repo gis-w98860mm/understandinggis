@@ -193,6 +193,38 @@ def astar_path(G, source, target, heuristic):
             # this is simply the distance to the current node (already know) + distance from that node to THIS neighbour (stored in edge_data)
             dist_from_start = cur_net_distance + edge_data[0]['length']
             
+            # now we know network distance from start of route to this neighbour, we can see if we have already assessed it (already in the distances dictionary)
+            # if YES, we compare the network distance to get to it from start node in previous route with this route
+            # if previous route = shorter, 'continue', if NOT assessed or seen before and NOW have a better route to it...
+            # we CALC the straight line distance from this node to the end node using the heuristic() function and store result in 'dist_to_end' variable
+            
+            # have we already seen this neighbour?
+            if neighbour in distances:
+                
+                # as we have been...get the network distance from the start via prev and straight line distance to end
+                previous_dist_from_start, dist_to_end = distances[neighbour]
+                
+                # if previous path found to this node is shorter, abandon new path
+                if previous_dist_from_start <= dist_from_start:
+                    continue
+                
+            # if haven't seen neighbour before, calc the straight line distance to end 
+        else:
+            dist_to_end = heuristic(neighbour, target)
+            
+        # now we are sure that we have a node worth assessing AND have calc'd the two distance values for it...
+        # WHAT ARE THESE AGAIN?! - dist_from_start = start ---> node, dist_to_end = node ---> end
+        # We NOW need to add these vals to our distances dictionary (or update if already in there, but part of a worse route)
+        # ALSO calc the estimated distance for the route through that node...rough guess at roughly how far the route will be
+        # calc'd as the SUM of the network dist from start to current (dist_from_start) and straight lien distance from current ----> end (dist_to_end)
+        
+        # add the two distances to the distances dictionary
+        
+        distances[neighbour] = (dist_from_start, dist_to_end)
+        
+        # est distance for this path - dist_from_start + dist_to_end - this will act as the priority value for our heap queue
+        # priority?! - route with shortest est distance will be assessed first
+        estimated_dist = dist_from_start + dist_to_end
         
 
 
