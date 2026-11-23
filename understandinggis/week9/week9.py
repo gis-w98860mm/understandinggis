@@ -1,6 +1,12 @@
+"""
+----------------IMPORTS--------------------------------------------------
+"""
 # import library
-from networkx import Graph
+from osmnx import graph_from_xml
 
-# create a graph object
-graph = Graph()
 
+"""
+----------------IMPLEMENTING THE A* SHORTEST PATH ALGORITHM------------------------------------------
+"""
+# create a MultiDiGraph from an XML dataset from OpenStreetMap
+graph = graph_from_xml('../../kaliningrad/kaliningrad.xml')
