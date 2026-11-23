@@ -198,19 +198,19 @@ def astar_path(G, source, target, heuristic):
             # if previous route = shorter, 'continue', if NOT assessed or seen before and NOW have a better route to it...
             # we CALC the straight line distance from this node to the end node using the heuristic() function and store result in 'dist_to_end' variable
             
-        # have we already seen this neighbour?
-        if neighbour in distances:
+            # have we already seen this neighbour?
+            if neighbour in distances:
                 
-            # as we have been...get the network distance from the start via prev and straight line distance to end
-            previous_dist_from_start, dist_to_end = distances[neighbour]
+                # as we have been...get the network distance from the start via prev and straight line distance to end
+                previous_dist_from_start, dist_to_end = distances[neighbour]
                 
-            # if previous path found to this node is shorter, abandon new path
-            if previous_dist_from_start <= dist_from_start:
+                # if previous path found to this node is shorter, abandon new path
+                if previous_dist_from_start <= dist_from_start:
                     continue
                 
-            # if haven't seen neighbour before, calc the straight line distance to end 
-        else:
-            dist_to_end = heuristic(neighbour, target)
+        # if haven't seen neighbour before, calc the straight line distance to end 
+            else:
+                dist_to_end = heuristic(neighbour, target)
             
         # now we are sure that we have a node worth assessing AND have calc'd the two distance values for it...
         # WHAT ARE THESE AGAIN?! - dist_from_start = start ---> node, dist_to_end = node ---> end
@@ -220,21 +220,24 @@ def astar_path(G, source, target, heuristic):
         
         # add the two distances to the distances dictionary
         
-        distances[neighbour] = (dist_from_start, dist_to_end)
+            distances[neighbour] = (dist_from_start, dist_to_end)
         
         # est distance for this path - dist_from_start + dist_to_end - this will act as the priority value for our heap queue
         # priority?! - route with shortest est distance will be assessed first
-        estimated_dist = dist_from_start + dist_to_end
+            estimated_dist = dist_from_start + dist_to_end
         
         # NOW add this node to our heap queue using heappush(), so can be assessed in a future iteration of the while loop
         # increment counter and push to heap
-        counter += 1
-        heappush(queue, (estimated_dist, counter, neighbour, dist_from_start, cur_node))
+            counter += 1
+            heappush(queue, (estimated_dist, counter, neighbour, dist_from_start, cur_node))
         
         # ^^ we are putting estimated_dist first - nodes with shortest estimated distance will likely be in the shortest path - WANT to assess them FIRST
         
-        
-
+    # if while loop ends, we have run out of nodes in queue without managing to find a route!
+    # what does this suggest?! - a route is NOT possible, in this case, raise an exception! - caught by our try-except statement in main code block
+    # THIS reports the issue to the user and is simply achieved with 'raise'
+    raise NetworkXNoPath(f"Node {target} not reachable from {source}")
+    
         
 
 
@@ -276,6 +279,11 @@ try:
     shortest_path = astar_path(graph, from_node, to_node, ellipsoidal_distance) # NOTE - passing a function as fourth argument!
     # NOTE - passing a function is unusual but within functional programming approaches!
     
+    
+    # PRINTS THE LIST OF NODES THAT MAKE UP THE SHORTEST ROUTE!
+    print(shortest_path)
+    
+    
 # catch exception for no path available...
 except NodeNotFound:
     print("Sorry, there is no path between these locations on the provided network")
@@ -288,5 +296,5 @@ except NetworkXNoPath:
 
 
 
-    
+print    
     
