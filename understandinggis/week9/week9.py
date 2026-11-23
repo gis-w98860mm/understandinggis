@@ -40,9 +40,24 @@ from osmnx import graph_from_xml
 from shapely import STRtree # nearest node analysis 
 from shapely.geometry import Point, LineString
 from pyproj import Geod
-from networkx import NodeNotFound, NetworkXNoPath
+from networkx import NodeNotFound, NetworkXNoPath, astar_path as astar_path_nx, DiGraph
 from sys import exit
 from heapq import heappush, heappop
+from geopandas import GeoSeries, read_file
+from matplotlib.patches import Patch
+from matplotlib_scalebar.scalebar import ScaleBar
+from time import perf_counter
+from matplotlib.pyplot import subplots, savefig, Line2D
+from pickle import dump, load, HIGHEST_PROTOCOL
+
+
+# set start time
+start_time = perf_counter()
+
+
+# convert linestring into GeoSeries
+wgs84 = "+proj=longlat +datum=WGS84 +no_defs +type=crs"
+utm34 = "+proj=utm +zone=34 +datum=WGS84 +units=m +no_defs +type=crs"
 
 """
 -----------MAKE A MAP: THE PLAN: PATH_TO_LINESTRING FUNCTION DEF-------------------------------------------------
@@ -61,7 +76,7 @@ def path_to_linestring(start_point, path_list, end_point):
         #get relevant node from graph with lat, long data
         node = graph.nodes(data=True)[n]
         
-        # load lat long data into linestring
+        # load lat long data into linestring - a linestring needs a LIST OF LISTS - REMEMBER DAT
         line.append([node['x'], node['y']])
                            
     # append the end point to the list...
@@ -278,12 +293,47 @@ def astar_path(G, source, target, heuristic):
 ----------------IMPLEMENTING THE A* SHORTEST PATH ALGORITHM: DATA PREP------------------------------------------
 """
 # create a MultiDiGraph from an XML dataset from OpenStreetMap
-graph = graph_from_xml('../../data/kaliningrad/kaliningrad.xml')
+#graph = graph_from_xml('../../data/kaliningrad/kaliningrad.xml')
 
+# load from serialised pickle file
+try:
+    with open('../../data/kaliningrad.pkl', 'rb') as input:
+        print("Pickle file found successfully, loading data...")
+        
+        #extract serialised dictionary of all 3 datasets
+        data = load(input)
+        
+        # extract the three individual datasets from dictionary
+        graph = data['graph']
+        buildings = data['buildings']
+        water = data['water']
+        idx = data['idx']
+        
+        # load data from XML and shapefiles, and create pickle for future use...
+except FileNotFoundError:
+    print("No pickle file found, loading data (takes some time)...")
+    
+    # load data from respective files
+    graph = graph_from_xml("../../data/kaliningrad/kaliningrad.xml")
+    buildings = read_file('../../data/kaliningrad/buildings.shp').to_crs(utm34)
+    water = read_file('../../data/kaliningrad/water.shp').to_crs(utm34)
 
+    
+    #constructing a spatial index for every point - looping with list comprehension
+    idx = STRtree([Point(n[1]['x'], n[1]['y']) for n in graph.nodes(data=True)])
 
-#constructing a spatial index for every point - looping with list comprehension
-idx = STRtree([Point(n[1]['x'], n[1]['y']) for n in graph.nodes(data=True)])
+    # add all three to a dictionary
+    data = {
+            'graph': graph,
+            'buildings': buildings,
+            'water': water,
+            'idx': idx,
+        }
+
+    
+    # serialise the dictionary for future use
+    with open('../../data/kaliningrad.pkl', 'wb') as output:
+            dump(data, output, HIGHEST_PROTOCOL)
 
 # note - we pass data=True for graph.nodes function...if we do not do this it will NOT incl the coords
 
@@ -308,13 +358,36 @@ try:
     shortest_path = astar_path(graph, from_node, to_node, ellipsoidal_distance) # NOTE - passing a function as fourth argument!
     # NOTE - passing a function is unusual but within functional programming approaches!
     
+    # NOW CALC shortest path using networkx implementation!?
+    shortest_path_nx = astar_path_nx(DiGraph(graph), from_node, to_node, ellipsoidal_distance)
+    
+    
+    
     
     # PRINTS THE LIST OF NODES THAT MAKE UP THE SHORTEST ROUTE!
     #print(shortest_path)
     
     #prints the LineString
-    my_line = path_to_linestring(from_point, shortest_path, to_point)
-    print(my_line)
+    #my_line = path_to_linestring(from_point, shortest_path, to_point)
+    #print(my_line)
+    
+    # WE HAVE THE LINESTRING WOOHOO!
+
+
+    
+    
+    
+    # change for your A* shortest path and the networkx implementation
+    
+    path = GeoSeries(path_to_linestring(from_point, shortest_path, to_point), crs=wgs84).to_crs(utm34)
+
+    path_nx = GeoSeries(path_to_linestring(from_point, shortest_path_nx, to_point), crs=wgs84).to_crs(utm34)
+    
+    #print(path)
+    # report the comparative route lengths (using local projection)
+    print(f"My route: {path.geometry.iloc[0].length:.0f}m. Network X route: {path_nx.geometry.iloc[0].length:.0f}m.")
+    
+    
     
 # catch exception for no path available...
 except NodeNotFound:
@@ -327,6 +400,92 @@ except NetworkXNoPath:
     exit()
 
 
+#open buildings and water shapefiles
+buildings = read_file('../../data/kaliningrad/buildings.shp').to_crs(utm34)
+water = read_file('../../data/kaliningrad/water.shp').to_crs(utm34)
 
-print    
+# create map axis object, remove axes, set title
+fig, my_ax = subplots(1, 1, figsize=(16, 10))
+my_ax.axis('off')
+my_ax.set(title="The 4 Bridges of Kaliningrad")
+
+# set bounds
+buffer = 1000
+my_ax.set_xlim([path.geometry.iloc[0].bounds[0] - buffer, path.geometry.iloc[0].bounds[2] + buffer])
+my_ax.set_ylim([path.geometry.iloc[0].bounds[1] - buffer, path.geometry.iloc[0].bounds[3] + buffer])
+
+# add the water
+water.plot(
+	ax=my_ax,
+	color='#a6cee3',
+	linewidth = 1,
+	zorder=1)
+
+# add the buildings
+buildings.plot(
+	ax=my_ax,
+	color='grey',
+	linewidth = 1,
+	zorder=2)
+
+# add the path_nx
+path_nx.plot(
+	ax=my_ax,
+	color='green',
+	linewidth = 3,
+	zorder=4)
+
+
+# add the path YOU MADE
+path.plot(
+	ax=my_ax,
+	color='blue',
+	linewidth = 4,
+	zorder=4)
+
+
+# add the start point
+GeoSeries(Point(from_point), crs=wgs84).to_crs(utm34).plot(
+  ax = my_ax,
+  markersize = 60,
+  color = 'yellow',
+  edgecolor = 'black',
+  zorder=5)
+
+# add the end point
+GeoSeries(Point(to_point), crs=wgs84).to_crs(utm34).plot(
+  ax = my_ax,
+  markersize = 60,
+  color = 'red',
+  edgecolor = 'black',
+	zorder=6)
+
+# manually draw a legend
+my_ax.legend([
+	Line2D([0], [0], marker='o', color='w', markerfacecolor='yellow', markeredgecolor='black', markersize=8),
+	Line2D([0], [0], marker='o', color='w', markerfacecolor='red', markeredgecolor='black', markersize=8),
+    Patch(facecolor='grey'),
+    Patch(facecolor='#a6cee3', edgecolor='#a6cee3'),
+	Line2D([0], [0], color='blue', lw=3),
+	Line2D([0], [0], color='green', lw=3)],
+	['Origin', 'Destination', 'Buildings', 'Water', 'Path', 'Path(NX)'], loc='lower right')
+
+# add north arrow
+x, y, arrow_length = 0.99, 0.99, 0.1
+my_ax.annotate('N', xy=(x, y), xytext=(x, y-arrow_length),
+	arrowprops=dict(facecolor='black', width=5, headwidth=15),
+	ha='center', va='center', fontsize=20, xycoords=my_ax.transAxes)
+
+# add scalebar
+my_ax.add_artist(ScaleBar(dx=1, units="m", location="lower left"))
+
+# save the result
+savefig(f'./out/10.png', bbox_inches='tight')
+print("done!")
+# report runtime
+print(f"completed in: {perf_counter() - start_time} seconds")
+
+#DONEZOUGH!
+
+  
     
