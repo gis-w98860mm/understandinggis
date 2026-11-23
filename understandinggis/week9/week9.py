@@ -38,11 +38,40 @@ while there are still nodes in queue:
 # import library
 from osmnx import graph_from_xml
 from shapely import STRtree # nearest node analysis 
-from shapely.geometry import Point
+from shapely.geometry import Point, LineString
 from pyproj import Geod
 from networkx import NodeNotFound, NetworkXNoPath
 from sys import exit
 from heapq import heappush, heappop
+
+"""
+-----------MAKE A MAP: THE PLAN: PATH_TO_LINESTRING FUNCTION DEF-------------------------------------------------
+"""
+def path_to_linestring(start_point, path_list, end_point):
+    """
+    convert shortest path to LineString object!
+    """
+    
+    # initialise the list with the start point
+    line = [start_point]
+    
+    # loop through ID's of each node in the shortest path and load into list
+    for n in path_list:
+        
+        #get relevant node from graph with lat, long data
+        node = graph.nodes(data=True)[n]
+        
+        # load lat long data into linestring
+        line.append([node['x'], node['y']])
+                           
+    # append the end point to the list...
+    line.append(end_point)
+    
+    return LineString(line)
+
+
+
+
 """    
 ----------------------IMPLEMENTING THE A* SHORTEST PATH ALGORITHM: DEFINING YOUR HEURISTIC/FUNCTION---------------------
 """
@@ -283,6 +312,9 @@ try:
     # PRINTS THE LIST OF NODES THAT MAKE UP THE SHORTEST ROUTE!
     print(shortest_path)
     
+    #prints the LineString
+    my_line = path_to_linestring(from_point, shortest_path, to_point)
+    print(my_line)
     
 # catch exception for no path available...
 except NodeNotFound:
