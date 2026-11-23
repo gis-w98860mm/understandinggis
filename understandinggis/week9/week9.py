@@ -42,6 +42,7 @@ from shapely.geometry import Point
 from pyproj import Geod
 from networkx import NodeNotFound, NetworkXNoPath
 from sys import exit
+from heapq import heappush, heappop
 """    
 ----------------------IMPLEMENTING THE A* SHORTEST PATH ALGORITHM: DEFINING YOUR HEURISTIC/FUNCTION---------------------
 """
@@ -102,8 +103,103 @@ def astar_path(G, source, target, heuristic):
     # first, make sure both source and target nodes actually exist... graph is G
     if source not in G or target not in G:
         raise NodeNotFound(f"Either source ({source}) or target ({target}) is not in the graph")
+    
+    # create a counter to ensure each itsem in the heap queue will have a unique value (as two could theoretically have the same estimated distance)
+    counter = 0
+        
+    # initialise a list for heap queue - list of tuples containing 4 elements:
+        #'priority' : value on which list will be sorted by the heap queue algorithm : estimated distance for this node (network distance from the start, to this node + straight line distance from this node to end)
+        #'counter' : simply a unique number - make sure algorithm can sort nodes with equal priority values
+        # 'node' : ID of node referred to
+        # 'cost' : network distance between start point and node, used as part of routing algorithm (storing it prevents us from needing to calc the same distance multiple times)
+        # 'parent' : ID of the node immediately before this one on path
+    
+    queue = [(0, counter, source, 0, None)]
+    
+    # items 1 and 2 IGNORE. 3-5 are for the algorithm, will be used
+    
+    # dictionary to keep track of network distance from start to current node, and straight line distance from this node to the end point
+    # Used to decide which is the best parent for each node that we record in the 'parents' disctionary
+    distances = {}
+    
+    #dictionary to keep track of parent of each node that we have explored - used to reconstruct the route once we reach end point
+    parents = {}
+    
+    # we DO NOT initialise a heapq object here, we store an object of a different type in a heapq structure
+    # next...open a 'while' loop....ensure that we keep searching until we either find a route, or run out of nodes in the queue i.e. - route is IMPOSSIBLE
+    # using list slicing! HAHA to exclude the first two elements in the list extracted from heap queue - not necessary for algorithm
+    
+    # keep going as long as there are more nodes to search
+    while queue:
+        
+        # pop the next node, it's network distance from the start and it's parent from the queue - using VARIABLE EXPANSION
+        cur_node, cur_net_distance, cur_parent = heappop(queue)[2:] # list slicing to ignore first two vals
+        
+        # looping through all the nodes in the queue, extracting the current node (along with it's estimated distance value and the ID of its parent node) into 3 variables
+        
+        # NOW we have a node, we should assess it as part of the route, BUT, before we do this, we need to deal with two distinct situations, after which we can move onto the third step AND actually assess the node
+
+#------Section 1: a series of checks for whether node should be rejected----------------------------------------      
+        
+        # sit 1) it is the destination node:
+        # check if we have reached the destination
+        if cur_node == target:
+                
+            # if so, reconstruct the path and return
+            return reconstruct_path(cur_node, cur_parent, parents)
+        
+#----------Section 2: if we are visiting a node already before seen----------------------------------------------       
+        
+       # sit 2) it is not the destination node, but has already been assessed...
+        # 2.1) we want to ensure we are not back at the start...not a good route, abandon and move to next node in queue
+        # does it have a parent - only 'None' for start point
+        
+       
+        
+        # 2.2) identify whether or not we have found a node for which we have already found a better path
+        # in this case, we would also abandon ('continue' to skip next iteration of while loop) this route and move into the next node in the queue
+        # is the network distance for this node (as part of the previous one) is shorter than the one as part of this route
+        
+        # check if we have already explored this node
+        if cur_node in parents:
+            
+            # if back at start, abandon path and try next
+            if parents[cur_node] is None:
+                continue
+            
+            # if we already have a shorter path to this node, abandon path and try next node in queue
+            if distances[cur_node][0] < cur_net_distance:
+                continue
+
+# ---------------Section 3: assess the node---------------------------------------------------------------
+
+        # if all criteria has NOT been met, it is worth assessing!
+        # HOW?! simple. we want to log the parent of the current node ('cur_parent') into our parents dictionary
+        # then loop through all the neighbours of this node (all of the nodes joined to it with an edge) and calc network distance from start of path to each particular neighbour
+        
+        # add parent of current node to list of parents
+        parents[cur_node] = cur_parent
+        
+        # get neighbours for current node (under assessment)
+        for neighbour, edge_data in G[cur_node].items():
+            
+
+        # ^ HERE we want to loop through the ID's of all neighbours of current node, achieved using the .items() function of Graph object
+        # THIS ^^ lists all neighbours of the node as a dictionary in the form seen in the print....!        
+            
+            
+            # now we add the distance measurement!
+            #work out network distance to this neighbour from start of the path
+            # this is simply the distance to the current node (already know) + distance from that node to THIS neighbour (stored in edge_data)
+            dist_from_start = cur_net_distance + edge_data[0]['length']
+            
         
 
+
+
+
+    
+        
 
 
 """
