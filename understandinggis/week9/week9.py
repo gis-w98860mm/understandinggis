@@ -47,18 +47,16 @@ while there are still nodes in queue:
 # create a MultiDiGraph from an XML dataset from OpenStreetMap
 graph = graph_from_xml('../../data/kaliningrad/kaliningrad.xml')
 
-points = []
+
+#constructing a spatial index for every point - looping with list comprehension
+idx = STRtree([Point(n[1]['x'], n[1]['y']) for n in graph.nodes(data=True)])
+    
+
+    
 
 
-# what is our task? extract locations from the graph + load into an STRtree 
-for n in graph.nodes(data=True):
-    # data should be a tuple containing ID number in position 0 and a dictionary containing elements x and y for node location
-    #print(n)
-    
-    point = Point(n[1]['x'], n[1]['y'])
-    
-    points.append(Point)
-    
-    print(points)
+
+
+
     
     
