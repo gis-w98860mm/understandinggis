@@ -28,7 +28,42 @@ def ellipsoidal_distance(node_a, node_b):
     
     return Geod(ellps='WGS84').inv(point_a['x'], point_a['y'], point_b['x'], point_b['y'])[2]
 
+"""
+-------------------ROUTE RECONSTRUCTION FUNCTION DEFINITION------------------------------------------------
+"""  
+
+# 1) in a nutshell - uses heurstic function, searches through graph until reached desired target...
+# 2) keeps 'notes' of all nodes visited and which came before
+# 3) finds end point, uses the 'notes' to reconstruct shortest path found
+# 4) achieved by looping backwards through the 'notes' made until finds it's way back to start...RECURSIVE SEARCH
+
+def reconstruct_path(end_node, parent_node, parents):
+    """
+    Once found end node of our route, reconstruct shortest path using parents list
+    """
+    # intialise a list containing the path, beginning with current node, end node, end of route
+    path = [end_node]
     
+    # then... get the parent (node from which we arrived at end of route)
+    node = parent_node
+    
+    # loop back through the list of explored nodes until start is reached (Parent == None!)
+    while node is not None:
+        
+        # for each node in path, add it to the path
+        path.append(node)
+        
+        #...move onto it's parent (one traversed before it)
+        node = parents[node]
+        
+        # finally, reverse the path / recursive search (start ----> end rather than end -----> start)
+    path.reverse() # NOTE... an in-place function that edits the list itself...returns nothing afterwards
+        
+
+
+
+
+
 
 """
 --------------------------------PSEUDOCODE-------------------------------------
