@@ -198,14 +198,14 @@ def astar_path(G, source, target, heuristic):
             # if previous route = shorter, 'continue', if NOT assessed or seen before and NOW have a better route to it...
             # we CALC the straight line distance from this node to the end node using the heuristic() function and store result in 'dist_to_end' variable
             
-            # have we already seen this neighbour?
-            if neighbour in distances:
+        # have we already seen this neighbour?
+        if neighbour in distances:
                 
-                # as we have been...get the network distance from the start via prev and straight line distance to end
-                previous_dist_from_start, dist_to_end = distances[neighbour]
+            # as we have been...get the network distance from the start via prev and straight line distance to end
+            previous_dist_from_start, dist_to_end = distances[neighbour]
                 
-                # if previous path found to this node is shorter, abandon new path
-                if previous_dist_from_start <= dist_from_start:
+            # if previous path found to this node is shorter, abandon new path
+            if previous_dist_from_start <= dist_from_start:
                     continue
                 
             # if haven't seen neighbour before, calc the straight line distance to end 
@@ -226,8 +226,16 @@ def astar_path(G, source, target, heuristic):
         # priority?! - route with shortest est distance will be assessed first
         estimated_dist = dist_from_start + dist_to_end
         
+        # NOW add this node to our heap queue using heappush(), so can be assessed in a future iteration of the while loop
+        # increment counter and push to heap
+        counter += 1
+        heappush(queue, (estimated_dist, counter, neighbour, dist_from_start, cur_node))
+        
+        # ^^ we are putting estimated_dist first - nodes with shortest estimated distance will likely be in the shortest path - WANT to assess them FIRST
+        
+        
 
-
+        
 
 
     
