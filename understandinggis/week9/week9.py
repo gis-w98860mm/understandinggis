@@ -5,6 +5,30 @@
 from osmnx import graph_from_xml
 from shapely import STRtree # nearest node analysis 
 from shapely.geometry import Point
+from pyproj import Geod
+
+"""    
+----------------------IMPLEMENTING THE A* SHORTEST PATH ALGORITHM: DEFINING YOUR HEURISTIC/FUNCTION---------------------
+"""
+
+# create our own algorithm for shortest path:
+    # we need a function that:
+        # 1) takes two nodes and extracts their geog coords
+        # 2) calculates the distance between them '.inv()' using inv vincenty!
+        
+def ellipsoidal_distance(node_a, node_b):
+    
+    """
+    Calc the ' as the crow flies' distance between two nodes in a graph using inverse vincenty method, via PyProj library...
+    """
+    
+    # extract data (the coords) from node_a and node_b
+    point_a = graph.nodes(data=True)[node_a]
+    point_b = graph.nodes(data=True)[node_b]
+    
+    return Geod(ellps='WGS84').inv(point_a['x'], point_a['y'], point_b['x'], point_b['y'])[2]
+
+    
 
 """
 --------------------------------PSEUDOCODE-------------------------------------
@@ -42,10 +66,11 @@ while there are still nodes in queue:
 
 
 """
-----------------IMPLEMENTING THE A* SHORTEST PATH ALGORITHM------------------------------------------
+----------------IMPLEMENTING THE A* SHORTEST PATH ALGORITHM: DATA PREP------------------------------------------
 """
 # create a MultiDiGraph from an XML dataset from OpenStreetMap
 graph = graph_from_xml('../../data/kaliningrad/kaliningrad.xml')
+
 
 
 #constructing a spatial index for every point - looping with list comprehension
@@ -67,10 +92,7 @@ node_list = list(graph.nodes())
 from_node = node_list[from_node_id]
 to_node = node_list[to_node_id]
 
-# print the from and to nodes to the console
-#print(graph.nodes()[from_node], graph.nodes()[to_node])
-
-    
+# BOOM! Ellipsoidal distance function works!
 
 
 
