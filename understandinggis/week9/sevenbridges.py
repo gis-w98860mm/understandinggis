@@ -32,3 +32,5 @@ print(f" We have {len(list(graph.nodes()))} islands and {len(list(graph.edges))}
 # change type of graph to one that allows...a multigraph, then add something to differentiate the bridges (edges)
 # HOW?! simple. with an attribute - stores details about an edge (or node) such as length, speed limit, name
 # attribute will simply number the bridges...
+
+# now we have the multigraph...is it Eulerian - brute force approach would take a VERY long time
