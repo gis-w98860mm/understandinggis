@@ -310,7 +310,7 @@ try:
     
     
     # PRINTS THE LIST OF NODES THAT MAKE UP THE SHORTEST ROUTE!
-    print(shortest_path)
+    #print(shortest_path)
     
     #prints the LineString
     my_line = path_to_linestring(from_point, shortest_path, to_point)
