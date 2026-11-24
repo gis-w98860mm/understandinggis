@@ -236,6 +236,11 @@ def astar_path(G, source, target, heuristic):
             #work out network distance to this neighbour from start of the path
             # this is simply the distance to the current node (already know) + distance from that node to THIS neighbour (stored in edge_data)
             dist_from_start = cur_net_distance + edge_data[0]['length']
+            # edge data is a distance calc that draws from openstreetmaps (OSMNX), we do not need straight line distances here, as roads are mostly curved and imperfect
+            
+            
+            
+            
             
             # now we know network distance from start of route to this neighbour, we can see if we have already assessed it (already in the distances dictionary)
             # if YES, we compare the network distance to get to it from start node in previous route with this route
@@ -361,6 +366,7 @@ try:
     # NOW CALC shortest path using networkx implementation!?
     shortest_path_nx = astar_path_nx(DiGraph(graph), from_node, to_node, ellipsoidal_distance)
     
+    # KEY difference is use of heap sorting!!! - less iterations - left is smaller than all of right, parent node is always bigger than left and always smaller than right - IN ANY TREE
     
     
     
@@ -401,8 +407,8 @@ except NetworkXNoPath:
 
 
 #open buildings and water shapefiles
-buildings = read_file('../../data/kaliningrad/buildings.shp').to_crs(utm34)
-water = read_file('../../data/kaliningrad/water.shp').to_crs(utm34)
+buildings = read_file('../../../data/kaliningrad/buildings.shp').to_crs(utm34)
+water = read_file('../../../data/kaliningrad/water.shp').to_crs(utm34)
 
 # create map axis object, remove axes, set title
 fig, my_ax = subplots(1, 1, figsize=(16, 10))
