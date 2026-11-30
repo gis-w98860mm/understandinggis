@@ -179,7 +179,17 @@ def gvi_worker(x0, y0, radius_m, observer_height, dsm_path, trees_path):
 
 if __name__ == "__main__":
     
-    read_file = ("")
+    schools = read_file('../data/bolton/primary_schools.shp')
+    
+    # start timer
+    start = perf_counter()
+    
+    # how many processs are we launching? (smaller of available number of CPU or number of schools?)
+    # one process per CPU core (no more processes than we have schools)
+    n_processes = min(process_cpu_count(), len(schools.index))
+    print(f"Launching {n_processes} processes...\n")
+    
+    with 
     
 
 
