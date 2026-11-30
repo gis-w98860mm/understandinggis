@@ -166,6 +166,11 @@ def gvi_worker(x0, y0, radius_m, observer_height, dsm_path, trees_path):
         return nan
 
             
+
+
+"""
+-----------------------WHATS HAPPENING HERE?? SIMPLE-----------------------------------------------------
+"""
 # use a try-except, so that if one school fails, it doesn't stop the others...
 # simple checks to ensure the point is actually located within dataset - return NaN if not (not a number!)
 # calc radius - of viewshed in coord space (as required from the from_bounds function) radius (m) + 2x the resolution + 2 pixel buffer to make sure we do not fall off the edge of the dataset
@@ -174,8 +179,10 @@ def gvi_worker(x0, y0, radius_m, observer_height, dsm_path, trees_path):
 # pass the resulting window to the .read() function of dsm and trees to extract only relevant part of the dataset into RAM, also get the affine transform object for the window (diff to the full dataset)
 
 """
------------------------WHATS HAPPENING HERE?? SIMPLE-----------------------------------------------------
+-----------------------------CODE----------------------------------------------------
 """
+
+
 
 if __name__ == "__main__":
     
@@ -198,7 +205,7 @@ if __name__ == "__main__":
                                           repeat(1.7), # observer height
                                           repeat(DSM_PATH), #dsm path
                                           repeat(TREES_PATH))
-        
+    
         # load results into schools Gdf
         schools["gvi"] = list(results)
         
@@ -220,12 +227,6 @@ if __name__ == "__main__":
 
 
 
-
-
-
-"""
------------------------------CODE----------------------------------------------------
-"""
 
 
 
