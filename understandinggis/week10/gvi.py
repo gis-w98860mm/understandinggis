@@ -83,6 +83,63 @@ def line_of_sight_coords(r0, c0, z0, r1, c1, radius, dsm_data):
 """
 def gvi_worker(x0, y0, radius_m, observer_height, dsm_path, trees_path):
     
+
+"""
+-----------------------WHATS HAPPENING HERE?? SIMPLE-----------------------------------------------------
+"""
+
+# use a try-except, so that if one school fails, it doesn't stop the others...
+# simple checks to ensure the point is actually located within dataset - return NaN if not (not a number!)
+# calc radius - of viewshed in coord space (as required from the from_bounds function) radius (m) + 2x the resolution + 2 pixel buffer to make sure we do not fall off the edge of the dataset
+# define a rasterio.Window object, using from_bounds() function - we give the min and max row and column (location +- radius)
+# clip this to the bounds of the actual dataset using .intersection() - don't fall off!
+# pass the resulting window to the .read() function of dsm and trees to extract only relevant part of the dataset into RAM, also get the affine transform object for the window (diff to the full dataset)
+
+# use try-except so that if one schoool fails, it doesn't stop the others:
+try:
+    
+    # open raster using context manager
+    with rio_open(dsm_path) as dsm, rio_open(trees_path) as trees:
+        
+        # is the point outside the dataset?
+        if not (dsm.bounds.left <= x0 <= dsm.bounds.right and dsm.bounds.bottom <= y0 <= dsm.bounds.top):
+            print(f"ERROR: data point {x0}, {y0} is outside of dataset")
+            return nan
+        
+        # calc radius around observer in coord space - plus a couple of cells to be safe...
+        r = radius_m + 2 * abs(dsm.transform[0])
+        
+        # use radius to define a rasterio window object
+        window = from_bounds(x0 - r, y0 - r, x0 + r, y0 + r, dsm.transform).round()
+        
+        # clip window to edge of dataset - in case a school is near the edge
+        window = window.intersection(Window(0, 0, dsm.width, dsm.height))
+        
+        # read data inside the window (instead of whole raster)
+        dsm_data = dsm.read(1, window=window)
+        trees_data = trees.read(1, window=window)#
+        
+        # get affine transform for the window rather than whole raster
+        transform = dsm.window_transform(window)
+        
+except Exception as e:
+    print(f"ERROR: GVI failed for point {x0},{y0}: {e}")
+    return nan()
+        
+        
+        
+        
+        
+
+
+
+
+
+
 """
 -----------------------------CODE----------------------------------------------------
 """
+
+
+
+
