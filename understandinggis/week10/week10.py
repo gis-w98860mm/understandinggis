@@ -84,6 +84,51 @@ if __name__ == "__main__":
     #initialise a PyProj Transformer to trsf coordinates
     results = DataFrame(projections)
     
+    # we now want to run all projections through the distortion worker function to eval distortion, and store results in the 'results' dataframe. Simple!
+    
+    # so far in course, we would code it like this:
+        # for idx, p in results.iterrows():
+            
+            #get proj string
+            # proj_string = p['proj']
+            
+            # calc distortion and load into dataframe
+            # results.loc[idx, ['Ep', 'Es', 'Ea']] = distortion_worker(geo_string, proj_string, g, minx, miny, maxx, maxy)
+            
+    """------------------------------------------------------ THIS WEEK? A DIFFERENT APPROACH ----------------- """
+    
+    # use map() - built in function used to call a function multiple times using diff arguments
+    
+    # how does it work??? - SIMPLE. give function you want to call as first argument, then give it a collection (list of values) for each argument
+    
+    #WHAT DOES THIS DO?! - runs the function using the arguments in position 0 of list, then position 1, then 2, so on...
+    
+    # some arguments DO NOT change between calls, need to be repeated - prev - list and multiply - ['x']*3 
+    
+    # this time... repeat() from itertools library, iterator, repeats same vals or object for as long as is needed
+    
+    # OUR CASE - 10 arguments, only one of whichb proj_string should actually change between function calls - repeat() generates arguments for other nine
+    
+    # call the distortion worker once for each projection
+    distortions = map(distortion_worker, 
+        repeat(geo_string),     # geo_string
+        results['proj'],        # proj_string
+        repeat(g),              # g
+        repeat(minx),           					# minx (COMPLETE THIS LINE)
+        repeat(miny),           					# miny (COMPLETE THIS LINE)
+        repeat(maxx),           					# maxx (COMPLETE THIS LINE)
+        repeat(maxy),           					# maxy (COMPLETE THIS LINE)
+        repeat(10000),          # minr
+        repeat(1000000),        # maxr
+        (n)
+        )
+    
+    
+    
+    
+
+    
+    
     
     
 
