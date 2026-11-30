@@ -212,9 +212,58 @@ if __name__ == "__main__":
     print(f"{len(schools.index)} Schools analyzed in {perf_counter() - start:.2f} seconds.")
     
     
+    
+    # open the trees dataset for plotting
+    with rio_open(TREES_PATH) as trees:
 
+        # Plot DEM + GVI points
+        fig, my_ax = subplots(1, 1, figsize=(16, 10))
+        my_ax.set_title("Green Visibility Index (GVI) per school")
 
+        # show trees raster as context (transparent)
+        rio_show(
+            trees,
+            ax=my_ax,
+            transform = trees.transform,
+            cmap = 'Greens',
+            alpha=0.4,
+        )
 
+    # Plot schools coloured by computed GVI
+    schools.plot(
+        ax = my_ax,
+        column='gvi',
+        cmap = 'Greens',
+        markersize = 120,
+        edgecolor = 'black',
+    )
+
+    # add a colour bar for GVI
+    if schools["gvi"].notna().any():
+        fig.colorbar(
+            ScalarMappable(norm=Normalize(vmin=schools["gvi"].min(), vmax=schools["gvi"].max()), cmap='Greens'),
+            ax=my_ax,
+            pad=0.01,
+            label="GVI"
+        )
+
+    # add north arrow
+    x, y, arrow_length = 0.97, 0.99, 0.1
+    my_ax.annotate('N', xy=(x, y), xytext=(x, y-arrow_length),
+        arrowprops=dict(facecolor='black', width=5, headwidth=15),
+        ha='center', va='center', fontsize=20, xycoords=my_ax.transAxes)
+
+    # add scalebar
+    my_ax.add_artist(ScaleBar(dx=1, units="m", location="lower right"))
+
+    # output
+    savefig('./out/9-simple.png', bbox_inches='tight')
+
+    print("done!")
+
+"""   
+-------------MAPPING------------------------------------------------------------
+"""
 
 
 
