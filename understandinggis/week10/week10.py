@@ -71,6 +71,21 @@ if __name__ == "__main__":
     
     # load shapefile of countries and extract country of interest
     world = read_file("../../../data/natural-earth/ne_10m_admin_0_countries.shp")
+    
+    # set country using country code
+    country = world.loc[world.ISO_A3 == "ISL"]
+    
+    # get bounds of country
+    minx, miny, maxx, maxy = country.total_bounds
+    
+    # start timer
+    start = perf_counter()
+    
+    #initialise a PyProj Transformer to trsf coordinates
+    results = DataFrame(projections)
+    
+    
+    
 
 
 
