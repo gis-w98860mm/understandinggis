@@ -120,10 +120,15 @@ if __name__ == "__main__":
         repeat(maxy),           					# maxy (COMPLETE THIS LINE)
         repeat(10000),          # minr
         repeat(1000000),        # maxr
-        (n)
+        repeat(10000)           # 'n' - which is 10000 times - how many times we want it to RUN!!!
         )
     
-    
+    # load the results (one (Ep, Es, Ea) tuple per projection) into the dataframe
+    results[['Ep', 'Es', 'Ea']] = list(distortions)
+
+    # print the results, sorted by area distortion
+    print(results.drop('proj', axis=1).sort_values('Ea'))
+    print(f"Completed in {perf_counter() - start:.2f} seconds.")
     
     
 
