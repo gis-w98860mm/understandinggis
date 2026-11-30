@@ -27,8 +27,8 @@ from concurrent.futures import ProcessPoolExecutor
 from numpy import column_stack, array, nan, intp, sum as np_sum
 
 
-DSM_PATH = "./data/bolton/bolton_dsm.tif"
-TREES_PATH = "./data/bolton/bolton_trees_resample.tif"
+DSM_PATH = "../data/bolton/bolton_dsm.tif"
+TREES_PATH = "../data/bolton/bolton_trees_resample.tif"
 
 """
 -----------------------------FUNCTIONS------------------------------------------------
@@ -189,7 +189,21 @@ if __name__ == "__main__":
     n_processes = min(process_cpu_count(), len(schools.index))
     print(f"Launching {n_processes} processes...\n")
     
-    with 
+    with ProcessPoolExecutor(max_workers=n_processes, mp_context=get_context("spawn")) as executor:
+        
+        #map function onto every school, each in a separate process
+        results = executor.map(gvi_worker, schools.geometry.x, # x0
+                                          schools.geometry.y, #y0
+                                          repeat(800), #radius_m
+                                          repeat(1.7), # observer height
+                                          repeat(DSM_PATH), #dsm path
+                                          repeat(TREES_PATH))
+        
+        # load results into schools Gdf
+        schools["gvi"] = list(results)
+        
+    print(f"{len(schools.index)} Schools analyzed in {perf_counter() - start:.2f} seconds.")
+    
     
 
 
