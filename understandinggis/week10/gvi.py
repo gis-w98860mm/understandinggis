@@ -177,7 +177,10 @@ def gvi_worker(x0, y0, radius_m, observer_height, dsm_path, trees_path):
 -----------------------WHATS HAPPENING HERE?? SIMPLE-----------------------------------------------------
 """
 
-
+if __name__ == "__main__":
+    
+    read_file = ("")
+    
 
 
 
