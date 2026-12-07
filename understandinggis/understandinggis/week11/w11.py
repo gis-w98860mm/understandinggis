@@ -9,6 +9,7 @@ Created on Mon Dec  7 09:57:36 2026
 --------------------IMPORTS---------------------------------
 """
 from random import shuffle
+from matplotlib.pyplot import subplots, savefig, subplots_adjust
 
 """
 -------------CLASS DEF------------------------------------------------------------------------
@@ -61,8 +62,23 @@ class Schelling:
         # concatenate - smash the two lists together into a single dictionary with 'dict()'
         self.agents.update(dict(red_group + blue_group))
         
-        print(self.agents)
+        #print(self.agents)
 
+    def plot(self, my_ax, title):
+      """
+      * Plot the current state of the model
+      """
+      my_ax.set_title(title, fontsize=10, fontweight='bold')
+      my_ax.set_xlim([0, self.width])
+      my_ax.set_ylim([0, self.height])
+      my_ax.set_xticks([])
+      my_ax.set_yticks([])
+    
+      # plot agents one by one
+      for agent in self.agents:
+    
+        # we can use the agent's group name as the colour directly!
+        my_ax.scatter(agent[0]+0.5, agent[1]+0.5, color=self.agents[agent])
 
 
 """
@@ -71,5 +87,19 @@ class Schelling:
 
 schelling = Schelling(25, 25, 0.25, 0.6, 500)
 
+"""
+---------------------------MAPPING--------------------------
+"""
 
+# initialise plot with two subplots (1 row, 2 columns)
+fig, my_axs = subplots(1, 2, figsize=(14, 6))
 
+# reduce the gap between the subplots
+subplots_adjust(wspace=0.1)
+
+# plot the initial state of the model into the first axis
+schelling.plot(my_axs[0], 'Initial State')
+
+# output image
+savefig(f"./out/11.png", bbox_inches='tight')
+print("done")
