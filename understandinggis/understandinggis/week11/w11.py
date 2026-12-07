@@ -8,8 +8,9 @@ Created on Mon Dec  7 09:57:36 2026
 """
 --------------------IMPORTS---------------------------------
 """
-from random import shuffle
+from random import shuffle, choice
 from matplotlib.pyplot import subplots, savefig, subplots_adjust
+from copy import deepcopy
 
 """
 -------------CLASS DEF------------------------------------------------------------------------
@@ -121,8 +122,35 @@ class Schelling:
     def run(self):
         for i in range(1, self.n_iterations + 1):
             
-            n_changes = 0
+            n_changes = +1
             
+            self.old_agents = deepcopy(self.agents)
+            
+            for agent in self.old_agents:
+                
+                if self.is_unsatisfied(agent) == True:
+                    
+                    # randomly choose an empty house for them to move to
+                    empty_house = choice(self.empty_houses)
+                    
+                    # add the new / remove the old location of the agent's house
+                    self.agents[empty_house] = self.agents[agent]
+                    del self.agents[agent]
+                    
+                    # add the new / remove the old house from the list of empty houses
+                    self.empty_houses.append(agent)
+                    self.empty_houses.remove(empty_house)
+                    
+                    # update the user
+                    print(f"Iteration: {i+1}, Number of changes: {n_changes}")
+
+                    # stop iterating if no changes happened
+                    if n_changes == 0:
+                      print(f"\nFound optimal solution at {i+1} iterations\n")
+                      break
+                    
+        return i
+                    
 
 
 """
@@ -130,6 +158,8 @@ class Schelling:
 """
 
 schelling = Schelling(25, 25, 0.25, 0.6, 500)
+iterations = schelling.run()
+
 
 #print(schelling.is_unsatisfied(list(schelling.agents.keys())[0]))
 
@@ -145,6 +175,14 @@ subplots_adjust(wspace=0.1)
 
 # plot the initial state of the model into the first axis
 schelling.plot(my_axs[0], 'Initial State')
+# plot the result into the second axis
+schelling.plot(my_axs[1], "Final State")
+
+# add the overall title into the model
+fig.suptitle(f"Schelling Model of Segregation ({schelling.similarity_threshold * 100:.2f}% Satisfaction after {iterations} iterations)")
+
+
+
 
 # output image
 savefig(f"./out/11.png", bbox_inches='tight')
