@@ -29,21 +29,39 @@ class Schelling:
         # get all house addresses...
         all_houses = [(x, y) for x in range(self.width) for y in range(self.height)]
         
+        # randomise houses list
         random_houses = shuffle(all_houses)
         
+        # find a proportion of the all houses - using an empty_ratio parameter
         n_empty = int(len(all_houses) * empty_ratio)
         
+        # instance variable for empty houses list
         self.empty_houses = all_houses[:n_empty]
         
-        print(n_empty, len(self.empty_houses))
+        #print(n_empty, len(self.empty_houses))
         
+        # all houses outside of those that are empty
         remaining_houses = all_houses[n_empty:]
-        print(n_empty)
-        print(remaining_houses)
         
+        # different groups are defined - looping through remaining occupied houses
+        red_group = [[coords, 'red'] for coords in remaining_houses[0::2]] # every other cell from 0 to the end
+        
+        blue_group = [[coords, 'blue'] for coords in remaining_houses[1::2]]
+        
+        # list slicing - these numbers in each group indicate the structure of the list being created - we start at 0 and move 2 intervals
+        # secondly blue group - we start at 1 and move 2 interval - alternation
+        
+        
+        #print(len(remaining_houses))
+        #print(len(self.empty_houses))
+        #print(len(all_houses))
+        #print(red_group, blue_group)
         #print(all_houses)
         
-
+        # concatenate - smash the two lists together into a single dictionary with 'dict()'
+        self.agents.update(dict(red_group + blue_group))
+        
+        print(self.agents)
 
 
 
