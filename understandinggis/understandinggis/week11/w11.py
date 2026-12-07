@@ -116,6 +116,13 @@ class Schelling:
     
         # we can use the agent's group name as the colour directly!
         my_ax.scatter(agent[0]+0.5, agent[1]+0.5, color=self.agents[agent])
+        
+        
+    def run(self):
+        for i in range(1, self.n_iterations + 1):
+            
+            n_changes = 0
+            
 
 
 """
