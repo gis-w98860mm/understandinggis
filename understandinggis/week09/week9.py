@@ -38,11 +38,55 @@ while there are still nodes in queue:
 # import library
 from osmnx import graph_from_xml
 from shapely import STRtree # nearest node analysis 
-from shapely.geometry import Point
+from shapely.geometry import Point, LineString
 from pyproj import Geod
-from networkx import NodeNotFound, NetworkXNoPath
+from networkx import NodeNotFound, NetworkXNoPath, astar_path as astar_path_nx, DiGraph
 from sys import exit
 from heapq import heappush, heappop
+from geopandas import GeoSeries, read_file
+from matplotlib.patches import Patch
+from matplotlib_scalebar.scalebar import ScaleBar
+from time import perf_counter
+from matplotlib.pyplot import subplots, savefig, Line2D
+from pickle import dump, load, HIGHEST_PROTOCOL
+
+
+# set start time
+start_time = perf_counter()
+
+
+# convert linestring into GeoSeries
+wgs84 = "+proj=longlat +datum=WGS84 +no_defs +type=crs"
+utm34 = "+proj=utm +zone=34 +datum=WGS84 +units=m +no_defs +type=crs"
+
+"""
+-----------MAKE A MAP: THE PLAN: PATH_TO_LINESTRING FUNCTION DEF-------------------------------------------------
+"""
+def path_to_linestring(start_point, path_list, end_point):
+    """
+    convert shortest path to LineString object!
+    """
+    
+    # initialise the list with the start point
+    line = [start_point]
+    
+    # loop through ID's of each node in the shortest path and load into list
+    for n in path_list:
+        
+        #get relevant node from graph with lat, long data
+        node = graph.nodes(data=True)[n]
+        
+        # load lat long data into linestring - a linestring needs a LIST OF LISTS - REMEMBER DAT
+        line.append([node['x'], node['y']])
+                           
+    # append the end point to the list...
+    line.append(end_point)
+    
+    return LineString(line)
+
+
+
+
 """    
 ----------------------IMPLEMENTING THE A* SHORTEST PATH ALGORITHM: DEFINING YOUR HEURISTIC/FUNCTION---------------------
 """
@@ -192,10 +236,58 @@ def astar_path(G, source, target, heuristic):
             #work out network distance to this neighbour from start of the path
             # this is simply the distance to the current node (already know) + distance from that node to THIS neighbour (stored in edge_data)
             dist_from_start = cur_net_distance + edge_data[0]['length']
+            # edge data is a distance calc that draws from openstreetmaps (OSMNX), we do not need straight line distances here, as roads are mostly curved and imperfect
             
+            
+            
+            
+            
+            # now we know network distance from start of route to this neighbour, we can see if we have already assessed it (already in the distances dictionary)
+            # if YES, we compare the network distance to get to it from start node in previous route with this route
+            # if previous route = shorter, 'continue', if NOT assessed or seen before and NOW have a better route to it...
+            # we CALC the straight line distance from this node to the end node using the heuristic() function and store result in 'dist_to_end' variable
+            
+            # have we already seen this neighbour?
+            if neighbour in distances:
+                
+                # as we have been...get the network distance from the start via prev and straight line distance to end
+                previous_dist_from_start, dist_to_end = distances[neighbour]
+                
+                # if previous path found to this node is shorter, abandon new path
+                if previous_dist_from_start <= dist_from_start:
+                    continue
+                
+        # if haven't seen neighbour before, calc the straight line distance to end 
+            else:
+                dist_to_end = heuristic(neighbour, target)
+            
+        # now we are sure that we have a node worth assessing AND have calc'd the two distance values for it...
+        # WHAT ARE THESE AGAIN?! - dist_from_start = start ---> node, dist_to_end = node ---> end
+        # We NOW need to add these vals to our distances dictionary (or update if already in there, but part of a worse route)
+        # ALSO calc the estimated distance for the route through that node...rough guess at roughly how far the route will be
+        # calc'd as the SUM of the network dist from start to current (dist_from_start) and straight lien distance from current ----> end (dist_to_end)
         
-
-
+        # add the two distances to the distances dictionary
+        
+            distances[neighbour] = (dist_from_start, dist_to_end)
+        
+        # est distance for this path - dist_from_start + dist_to_end - this will act as the priority value for our heap queue
+        # priority?! - route with shortest est distance will be assessed first
+            estimated_dist = dist_from_start + dist_to_end
+        
+        # NOW add this node to our heap queue using heappush(), so can be assessed in a future iteration of the while loop
+        # increment counter and push to heap
+            counter += 1
+            heappush(queue, (estimated_dist, counter, neighbour, dist_from_start, cur_node))
+        
+        # ^^ we are putting estimated_dist first - nodes with shortest estimated distance will likely be in the shortest path - WANT to assess them FIRST
+        
+    # if while loop ends, we have run out of nodes in queue without managing to find a route!
+    # what does this suggest?! - a route is NOT possible, in this case, raise an exception! - caught by our try-except statement in main code block
+    # THIS reports the issue to the user and is simply achieved with 'raise'
+    raise NetworkXNoPath(f"Node {target} not reachable from {source}")
+    
+        
 
 
     
@@ -206,12 +298,47 @@ def astar_path(G, source, target, heuristic):
 ----------------IMPLEMENTING THE A* SHORTEST PATH ALGORITHM: DATA PREP------------------------------------------
 """
 # create a MultiDiGraph from an XML dataset from OpenStreetMap
-graph = graph_from_xml('../../data/kaliningrad/kaliningrad.xml')
+#graph = graph_from_xml('../../data/kaliningrad/kaliningrad.xml')
 
+# load from serialised pickle file
+try:
+    with open('../../data/kaliningrad.pkl', 'rb') as input:
+        print("Pickle file found successfully, loading data...")
+        
+        #extract serialised dictionary of all 3 datasets
+        data = load(input)
+        
+        # extract the three individual datasets from dictionary
+        graph = data['graph']
+        buildings = data['buildings']
+        water = data['water']
+        idx = data['idx']
+        
+        # load data from XML and shapefiles, and create pickle for future use...
+except FileNotFoundError:
+    print("No pickle file found, loading data (takes some time)...")
+    
+    # load data from respective files
+    graph = graph_from_xml("../../data/kaliningrad/kaliningrad.xml")
+    buildings = read_file('../../data/kaliningrad/buildings.shp').to_crs(utm34)
+    water = read_file('../../data/kaliningrad/water.shp').to_crs(utm34)
 
+    
+    #constructing a spatial index for every point - looping with list comprehension
+    idx = STRtree([Point(n[1]['x'], n[1]['y']) for n in graph.nodes(data=True)])
 
-#constructing a spatial index for every point - looping with list comprehension
-idx = STRtree([Point(n[1]['x'], n[1]['y']) for n in graph.nodes(data=True)])
+    # add all three to a dictionary
+    data = {
+            'graph': graph,
+            'buildings': buildings,
+            'water': water,
+            'idx': idx,
+        }
+
+    
+    # serialise the dictionary for future use
+    with open('../../data/kaliningrad.pkl', 'wb') as output:
+            dump(data, output, HIGHEST_PROTOCOL)
 
 # note - we pass data=True for graph.nodes function...if we do not do this it will NOT incl the coords
 
@@ -236,6 +363,38 @@ try:
     shortest_path = astar_path(graph, from_node, to_node, ellipsoidal_distance) # NOTE - passing a function as fourth argument!
     # NOTE - passing a function is unusual but within functional programming approaches!
     
+    # NOW CALC shortest path using networkx implementation!?
+    shortest_path_nx = astar_path_nx(DiGraph(graph), from_node, to_node, ellipsoidal_distance)
+    
+    # KEY difference is use of heap sorting!!! - less iterations - left is smaller than all of right, parent node is always bigger than left and always smaller than right - IN ANY TREE
+    
+    
+    
+    # PRINTS THE LIST OF NODES THAT MAKE UP THE SHORTEST ROUTE!
+    #print(shortest_path)
+    
+    #prints the LineString
+    #my_line = path_to_linestring(from_point, shortest_path, to_point)
+    #print(my_line)
+    
+    # WE HAVE THE LINESTRING WOOHOO!
+
+
+    
+    
+    
+    # change for your A* shortest path and the networkx implementation
+    
+    path = GeoSeries(path_to_linestring(from_point, shortest_path, to_point), crs=wgs84).to_crs(utm34)
+
+    path_nx = GeoSeries(path_to_linestring(from_point, shortest_path_nx, to_point), crs=wgs84).to_crs(utm34)
+    
+    #print(path)
+    # report the comparative route lengths (using local projection)
+    print(f"My route: {path.geometry.iloc[0].length:.0f}m. Network X route: {path_nx.geometry.iloc[0].length:.0f}m.")
+    
+    
+    
 # catch exception for no path available...
 except NodeNotFound:
     print("Sorry, there is no path between these locations on the provided network")
@@ -247,6 +406,92 @@ except NetworkXNoPath:
     exit()
 
 
+#open buildings and water shapefiles
+buildings = read_file('../../../data/kaliningrad/buildings.shp').to_crs(utm34)
+water = read_file('../../../data/kaliningrad/water.shp').to_crs(utm34)
 
-    
+# create map axis object, remove axes, set title
+fig, my_ax = subplots(1, 1, figsize=(16, 10))
+my_ax.axis('off')
+my_ax.set(title="The 4 Bridges of Kaliningrad")
+
+# set bounds
+buffer = 1000
+my_ax.set_xlim([path.geometry.iloc[0].bounds[0] - buffer, path.geometry.iloc[0].bounds[2] + buffer])
+my_ax.set_ylim([path.geometry.iloc[0].bounds[1] - buffer, path.geometry.iloc[0].bounds[3] + buffer])
+
+# add the water
+water.plot(
+	ax=my_ax,
+	color='#a6cee3',
+	linewidth = 1,
+	zorder=1)
+
+# add the buildings
+buildings.plot(
+	ax=my_ax,
+	color='grey',
+	linewidth = 1,
+	zorder=2)
+
+# add the path_nx
+path_nx.plot(
+	ax=my_ax,
+	color='green',
+	linewidth = 3,
+	zorder=4)
+
+
+# add the path YOU MADE
+path.plot(
+	ax=my_ax,
+	color='blue',
+	linewidth = 4,
+	zorder=4)
+
+
+# add the start point
+GeoSeries(Point(from_point), crs=wgs84).to_crs(utm34).plot(
+  ax = my_ax,
+  markersize = 60,
+  color = 'yellow',
+  edgecolor = 'black',
+  zorder=5)
+
+# add the end point
+GeoSeries(Point(to_point), crs=wgs84).to_crs(utm34).plot(
+  ax = my_ax,
+  markersize = 60,
+  color = 'red',
+  edgecolor = 'black',
+	zorder=6)
+
+# manually draw a legend
+my_ax.legend([
+	Line2D([0], [0], marker='o', color='w', markerfacecolor='yellow', markeredgecolor='black', markersize=8),
+	Line2D([0], [0], marker='o', color='w', markerfacecolor='red', markeredgecolor='black', markersize=8),
+    Patch(facecolor='grey'),
+    Patch(facecolor='#a6cee3', edgecolor='#a6cee3'),
+	Line2D([0], [0], color='blue', lw=3),
+	Line2D([0], [0], color='green', lw=3)],
+	['Origin', 'Destination', 'Buildings', 'Water', 'Path', 'Path(NX)'], loc='lower right')
+
+# add north arrow
+x, y, arrow_length = 0.99, 0.99, 0.1
+my_ax.annotate('N', xy=(x, y), xytext=(x, y-arrow_length),
+	arrowprops=dict(facecolor='black', width=5, headwidth=15),
+	ha='center', va='center', fontsize=20, xycoords=my_ax.transAxes)
+
+# add scalebar
+my_ax.add_artist(ScaleBar(dx=1, units="m", location="lower left"))
+
+# save the result
+savefig(f'./out/10.png', bbox_inches='tight')
+print("done!")
+# report runtime
+print(f"completed in: {perf_counter() - start_time} seconds")
+
+#DONEZOUGH!
+
+  
     
