@@ -157,15 +157,9 @@ class Schelling:
 ----------------------------------MAIN BODY-----------------------
 """
 
+
+
 schelling = Schelling(25, 25, 0.25, 0.6, 500)
-iterations = schelling.run()
-
-
-#print(schelling.is_unsatisfied(list(schelling.agents.keys())[0]))
-
-"""
----------------------------MAPPING--------------------------
-"""
 
 # initialise plot with two subplots (1 row, 2 columns)
 fig, my_axs = subplots(1, 2, figsize=(14, 6))
@@ -175,11 +169,25 @@ subplots_adjust(wspace=0.1)
 
 # plot the initial state of the model into the first axis
 schelling.plot(my_axs[0], 'Initial State')
-# plot the result into the second axis
-schelling.plot(my_axs[1], "Final State")
+
+
+iterations = schelling.run()
+
+
+#print(schelling.is_unsatisfied(list(schelling.agents.keys())[0]))
+
+"""
+---------------------------MAPPING--------------------------
+"""
+
+
 
 # add the overall title into the model
 fig.suptitle(f"Schelling Model of Segregation ({schelling.similarity_threshold * 100:.2f}% Satisfaction after {iterations} iterations)")
+
+
+# plot the result into the second axis
+schelling.plot(my_axs[1], "Final State")
 
 
 
