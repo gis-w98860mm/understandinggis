@@ -17,6 +17,12 @@ from matplotlib.pyplot import subplots, savefig, subplots_adjust
 
 class Schelling:
     
+    # class variable containing list of neighbours
+    neighbours = [ (i, j) for i in range(-1, 2) for j in range(-1, 2) if (i, j) != (0, 0) ] 
+    
+    print(neighbours)
+    
+    
     def __init__(self, width, height, empty_ratio, similarity_threshold, n_iterations):
         
         self.width = width
@@ -63,6 +69,37 @@ class Schelling:
         self.agents.update(dict(red_group + blue_group))
         
         #print(self.agents)
+        
+    def is_unsatisfied(self, agent):
+        
+        count_similar = 0
+        count_different = 0
+        
+        for n in self.neighbours:
+            try:
+            	# log whether the group of the neighbour matches the agent
+            	if self.agents[(agent[0]+n[0], agent[1]+n[1])] == self.agents[agent]:
+            		count_similar += 1
+            	else:
+            		count_different += 1
+            
+            # if we go off the edge of the map or house is empty, there is nothing to do
+            except KeyError:
+            	continue
+        try:
+          # return whether or not the proportion of similar neighbours meets the threshold
+          return count_similar / (count_similar + count_different) < self.similarity_threshold
+        
+        # catch the situation when there are only empty neighbours
+        except ZeroDivisionError:
+          
+          # if this is the case they will be satisfied
+          return False
+     
+
+       
+    
+
 
     def plot(self, my_ax, title):
       """
@@ -86,6 +123,8 @@ class Schelling:
 """
 
 schelling = Schelling(25, 25, 0.25, 0.6, 500)
+
+#print(schelling.is_unsatisfied(list(schelling.agents.keys())[0]))
 
 """
 ---------------------------MAPPING--------------------------
